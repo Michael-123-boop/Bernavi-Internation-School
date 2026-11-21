@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}Students · Bernavi School Manager{% endblock %}
+{% block content %}
+<section class="welcome-banner">
+    <div class="welcome-copy">
+        <span class="eyebrow">BERNAVI SCHOOL OFFICE <span aria-hidden="true">/</span> STUDENT RECORDS</span>
+        <h1>Welcome back, {{ g.administrator.username }}</h1>
+        <p>Here’s what’s happening across your Upper Primary and JHS classes.</p>
+    </div>
+    {% if status == "active" %}
+    <a class="button button-light" href="{{ url_for('new_student') }}"><span class="plus-icon" aria-hidden="true">+</span> Enrol a student</a>
+    {% endif %}
+    <span class="welcome-decoration" aria-hidden="true"></span>
+</section>
+
+<section class="stats-grid" aria-label="Student record summary">
+    <article class="stat-card">
+        <div class="stat-icon stat-icon-plum" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M16 20v-1.6a3.4 3.4 0 0 0-3.4-3.4H6.4A3.4 3.4 0 0 0 3 18.4V20m7-9a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm11 9v-1.6a3.4 3.4 0 0 0-2.6-3.3M16 3.2a4 4 0 0 1 0 7.7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></div>
+        <div><span class="stat-label">Active students</span><strong class="stat-value">{{ active_count }}</strong></div>
+        <span class="stat-caption">Currently enrolled at Bernavi</span>
+    </article>
+    <article class="stat-card">
+        <div class="stat-icon stat-icon-cream" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 7h16M6 7V5.8A1.8 1.8 0 0 1 7.8 4h8.4A1.8 1.8 0 0 1 18 5.8V7m-12 0 1 12a1.8 1.8 0 0 0 1.8 1.6h6.4A1.8 1.8 0 0 0 17 19l1-12m-8 4v5m4-5v5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div><span class="stat-label">Archived records</span><strong class="stat-value">{{ archived_count }}</strong></div>
+        <span class="stat-caption">Kept safely for your records</span>
+    </article>
+    <article class="stat-card stat-card-levels">
+        <div class="stat-icon stat-icon-gold" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 19V5m0 14h16M8 16v-4m4 4V8m4 8v-6m4 6V5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div><span class="stat-label">Classes covered</span><strong class="stat-note">Upper Primary to JHS 3</strong></div>
+        <span class="stat-caption">Six grade levels · one school community</span>
+    </article>
+</section>
+
+{% if incomplete_count %}
+<aside class="completion-banner" role="status">
+    <span class="completion-icon" aria-hidden="true">!</span>
+    <p><strong>{{ incomplete_count }} student {{ "record needs" if incomplete_count == 1 else "records need" }} details.</strong> Add guardian contacts and enrollment dates when confirmed; replace provisional IDs with official numbers when available.</p>
+</aside>
+{% endif %}
+
+<section class="roster-card">
+    <div class="roster-heading">
+        <div>
+            <span class="section-kicker">STUDENT DIRECTORY</span>
+            <h2>{{ "All students" if status == "active" else "Archived students" }}</h2>
+            <p>{{ "Search and manage your current student records." if status == "active" else "Restore a student to return them to the active roster." }}</p>
+        </div>
+        <div class="roster-tabs" aria-label="Student record status">
+            <a class="{{ 'tab-active' if status == 'active' else '' }}" href="{{ url_for('dashboard', status='active') }}">Active <span>{{ active_count }}</span></a>
+            <a class="{{ 'tab-active' if status == 'archived' else '' }}" href="{{ url_for('dashboard', status='archived') }}">Archived <span>{{ archived_count }}</span></a>
+        </div>
+    </div>
+
+    <form class="filter-row" method="get">
+        <input type="hidden" name="status" value="{{ status }}">
+        <label class="search-box">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" stroke-width="1.7"/><path d="m16 16 4.2 4.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            <input type="search" name="q" value="{{ search }}" placeholder="Search name, admission no. or guardian" aria-label="Search students">
+        </label>
+        <label class="select-filter">
+            <span class="sr-only">Filter by grade</span>
+            <select name="grade">
+                <option value="">All grades</option>
+                {% for grade in grade_levels %}
+                    <option value="{{ grade }}" {{ "selected" if selected_grade == grade else "" }}>{{ grade }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <button class="button button-secondary filter-button" type="submit">Apply filters</button>
+    </form>
+
+    {% if students %}
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">Student</th>
+                    <th scope="col">Admission no.</th>
+                    <th scope="col">Grade / class</th>
+                    <th scope="col">Guardian</th>
+                    <th scope="col">Enrolled</th>
+                    <th scope="col"><span class="sr-only">Actions</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for student in students %}
+                <tr>
+                    <td>
+                        <div class="student-cell">
+                            <span class="avatar avatar-{{ loop.index % 5 }}" aria-hidden="true">{{ student.first_name[0] }}{{ student.last_name[0] }}</span>
+                            <span class="student-name-block">
+                                <span class="student-name">{{ student.first_name }} {{ student.last_name }}</span>
+                                <span class="student-meta">{{ student.gender or "Gender not recorded" }}{% if not student.guardian_name or not student.guardian_phone or not student.enrollment_date %} · Needs details{% endif %}</span>
+                            </span>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="admission-number">{{ student.admission_number }}</span>
+                        {% if student.admission_number_is_temporary %}<span class="provisional-badge">Provisional</span>{% endif %}
+                    </td>
+                    <td>
+                        <span class="grade-name">{{ student.grade_level }}</span>
+                        {% if student.stream %}<span class="stream-name">{{ student.stream }}</span>{% endif %}
+                    </td>
+                    <td>
+                        <span class="guardian-name">{{ student.guardian_name or "Not provided" }}</span>
+                        <span class="guardian-phone">{{ student.guardian_phone or "Not provided" }}</span>
+                    </td>
+                    <td class="date-cell">{{ student.enrollment_date or "Not provided" }}</td>
+                    <td class="actions-cell">
+                        {% if status == "active" %}
+                        <a class="text-action" href="{{ url_for('edit_student', student_id=student.id) }}"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m14 5 5 5M4 20l4.3-.9L19 8.4a2.1 2.1 0 0 0-3-3L5.3 16.1 4 20Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg> Edit</a>
+                        <form method="post" action="{{ url_for('archive_student', student_id=student.id) }}" data-confirm="Remove {{ student.first_name }} {{ student.last_name }} from the active roster? Their record will be kept and can be restored.">
+                            <input type="hidden" name="csrf_token" value="{{ session.get('csrf_token', '') }}">
+                            <button class="text-action text-action-muted" type="submit"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16m-10 4v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg> Remove</button>
+                        </form>
+                        {% else %}
+                        <form method="post" action="{{ url_for('restore_student', student_id=student.id) }}" data-confirm="Restore {{ student.first_name }} {{ student.last_name }} to the active roster?">
+                            <input type="hidden" name="csrf_token" value="{{ session.get('csrf_token', '') }}">
+                            <button class="text-action" type="submit"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.5 9A8 8 0 1 1 4 13m.5-4V4.5M4.5 9H9m2-1v5l3 2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg> Restore</button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <span class="empty-icon" aria-hidden="true">✳</span>
+        {% if search or selected_grade %}
+            <h3>No matching students</h3>
+            <p>Try a different search or grade filter.</p>
+        {% elif status == "active" %}
+            <h3>Your student roster starts here</h3>
+            <p>Enrol your first student to begin building Bernavi’s school records.</p>
+            <a class="button button-primary" href="{{ url_for('new_student') }}">Enrol your first student</a>
+        {% else %}
+            <h3>No archived students</h3>
+            <p>Students removed from the active roster will appear here.</p>
+        {% endif %}
+    </div>
+    {% endif %}
+    <div class="roster-footer">
+        <span>Showing {{ students|length }} {{ "student" if students|length == 1 else "students" }}</span>
+        <span>Student records are kept on this computer.</span>
+    </div>
+</section>
+<script src="{{ url_for('static', filename='app.js') }}" defer></script>
+{% endblock %}

@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Academic setup · Bernavi{% endblock %}
+{% block content %}
+<section class="page-heading-row">
+    <div>
+        <span class="eyebrow">SCHOOL OFFICE / ACADEMIC SETUP</span>
+        <h1>Terms & subjects</h1>
+        <p>Set up the terms and subject lists used by mark entry and reports.</p>
+    </div>
+</section>
+<section class="settings-grid">
+    <article class="settings-card">
+        <div class="settings-card-heading"><span class="section-number">01</span><div><h2>Academic terms</h2><p>Each academic year has Term 1 and Term 2. Setting Term 1 as current creates Term 2 as next. Closing a term saves its end date and locks marks; the administrator can reopen it for corrections.</p></div></div>
+        <form method="post" class="form-grid settings-form">
+            <input type="hidden" name="csrf_token" value="{{ session.get('csrf_token', '') }}">
+            <input type="hidden" name="action" value="create_term">
+            <label>
+                Academic year <span class="required">*</span>
+                <input name="academic_year" required maxlength="16" placeholder="e.g. 2026–2027">
+            </label>
+            <label>
+                Term name <span class="required">*</span>
+                <select name="term_name" required>
+                    {% for name in term_names %}<option value="{{ name }}">{{ name }}</option>{% endfor %}
+                </select>
+            </label>
+            <label>
+                Term status
+                <select name="role">
+                    <option value="other">Other term</option>
+                    <option value="current">Current term</option>
+                    <option value="next">Next term</option>
+                </select>
+            </label>
+            <div class="field-span-2"><button class="button button-primary" type="submit">Save term</button></div>
+        </form>
+        {% if terms %}
+        <div class="settings-list">
+            {% for term in terms %}
+            <div class="settings-list-row term-settings-row">
+                <span class="term-settings-label">
+                    <span><strong>{{ term.academic_year }}</strong> · {{ term.name }}</span>
+                    <span><span class="role-badge role-{{ term.role }}">{{ term.role|title }}</span>
+                    {% if term.is_closed %}<span class="term-closed-badge">Closed · {{ term.end_date|school_date }}</span>{% else %}<span class="term-open-badge">Open</span>{% endif %}</span>
+                </span>
+                {% if term.is_closed %}
+                <form method="post" class="term-controls">
+                    <input type="hidden" name="csrf_token" value="{{ session.get('csrf_token', '') }}">
+                    <input type="hidden" name="action" value="reopen_term">
+                    <input type="hidden" name="term_id" value="{{ term.id }}">
+                    <button class="button button-secondary" type="submit">Reopen term</button>
+                </form>
+                {% else %}
+                <form method="post" class="term-close-form">
+                    <input type="hidden" name="csrf_token" value="{{ session.get('csrf_token', '') }}">
+                    <input type="hidden" name="action" value="close_term">
+                    <input type="hidden" name="term_id" value="{{ term.id }}">
+                    <label for="term-end-date-{{ term.id }}">End date</label>
+                    <input id="term-end-date-{{ term.id }}" name="end_date" type="date" required>
+                    <button class="button button-secondary" type="submit">Close term</button>
+                </form>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="settings-empty">Add Term 1 or Term 2 for an academic year to create its term records.</p>
+        {% endif %}
+    </article>
+
+    <article class="settings-card">
+        <div class="settings-card-heading"><span class="section-number section-number-gold">02</span><div><h2>Class subjects</h2><p>Standard subjects are added automatically by grade. Add a stream-specific subject here only if the class needs an extra one.</p></div></div>
+        <form method="post" class="form-grid settings-form">
+            <input type="hidden" name="csrf_token" value="{{ session.get('csrf_token', '') }}">
+            <input type="hidden" name="action" value="create_subject">
+            <label>
+                Grade <span class="required">*</span>
+                <select name="grade_level" required>
+                    {% for grade in grade_levels %}<option value="{{ grade }}">{{ grade }}</option>{% endfor %}
+                </select>
+            </label>
+            <label>
+                Class / stream
+                <input name="stream" maxlength="32" placeholder="e.g. A; leave blank if unassigned">
+            </label>
+            <label class="field-span-2">
+                Subject name <span class="required">*</span>
+                <input name="subject_name" required maxlength="60" placeholder="e.g. Mathematics">
+            </label>
+            <div class="field-span-2"><button class="button button-primary" type="submit">Add subject</button></div>
+        </form>
+        {% if subjects %}
+        <div class="settings-list">
+            {% for subject in subjects %}
+            <div class="settings-list-row"><span>{{ subject.name }}</span><span class="settings-list-detail">{{ subject.grade_level }}{% if subject.stream %} · {{ subject.stream }}{% endif %}</span></div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="settings-empty">Add each class’s subjects before entering assessment marks.</p>
+        {% endif %}
+    </article>
+</section>
+<aside class="info-banner"><strong>Report score:</strong> each component is total score ÷ total maximum × its weight: homework 5%, class exercises 5%, class tests 10%, midterm 20%, and end-term exam 60%.</aside>
+{% endblock %}

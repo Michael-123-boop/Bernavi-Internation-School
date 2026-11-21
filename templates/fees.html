@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Fees · Bernavi{% endblock %}
+{% block content %}
+<section class="page-heading-row">
+    <div><span class="eyebrow">SCHOOL OFFICE / FINANCE</span><h1>Student fees</h1><p>Review term charges, payments received, and balances in Ghana cedis (GHS).</p></div>
+</section>
+<section class="roster-card">
+    <form method="get" class="filter-row">
+        <label class="select-filter">Class
+            <select name="class_key" id="fee-class">
+                <option value="">All classes</option>
+                {% for class in classes %}<option value="{{ class.grade_level }}|{{ class.stream }}" data-grade="{{ class.grade_level }}" data-stream="{{ class.stream }}" {{ "selected" if class.grade_level == grade_level and class.stream == stream and grade_level else "" }}>{{ class.grade_level }}{% if class.stream %} · {{ class.stream }}{% endif %}</option>{% endfor %}
+            </select>
+            <input type="hidden" name="grade" id="fee-grade" value="{{ grade_level }}">
+            <input type="hidden" name="stream" id="fee-stream" value="{{ stream }}">
+        </label>
+        <button class="button button-secondary filter-button" type="submit">Filter</button>
+        <a class="button button-secondary" href="{{ url_for('academics') }}">Academic setup</a>
+    </form>
+    {% if not terms %}
+    <div class="empty-state"><h3>Set your current and next terms</h3><p>Fees are recorded against academic terms. Create a term and label it Current or Next in Academic setup.</p><a class="button button-primary" href="{{ url_for('academics') }}">Set up terms</a></div>
+    {% else %}
+    {% if not term_by_role.current or not term_by_role.next %}<div class="info-banner">Assign both a <strong>Current</strong> term and a <strong>Next</strong> term in Academic setup to see both fee periods here.</div>{% endif %}
+    {% if not financial_rows %}
+    <div class="empty-state"><h3>No students in this class yet</h3><p>Enroll students in this class to manage their term fees.</p></div>
+    {% else %}
+    <div class="table-wrap">
+        <table class="fee-overview-table">
+            <thead>
+                <tr><th scope="col">Student</th><th scope="col">Class</th><th scope="col">{{ term_by_role.current.name if term_by_role.current else "Current term · Not set" }}<br><small>Due · Paid · Balance</small></th><th scope="col">{{ term_by_role.next.name if term_by_role.next else "Next term · Not set" }}<br><small>Due · Paid · Balance</small></th><th scope="col">Details</th></tr>
+            </thead>
+            <tbody>
+                {% for row in financial_rows %}
+                <tr>
+                    <td><span class="student-name">{{ row.student.first_name }} {{ row.student.last_name }}</span><span class="student-meta">{{ row.student.admission_number }}</span></td>
+                    <td><span class="grade-name">{{ row.student.grade_level }}</span>{% if row.student.stream %}<span class="stream-name">{{ row.student.stream }}</span>{% endif %}</td>
+                    {% for role in ("current", "next") %}
+                    <td>
+                        {% if row.fees[role] %}<span class="money-main">{{ row.fees[role].due|money }}</span><span class="money-sub">Paid {{ row.fees[role].paid|money }} · Balance {{ row.fees[role].balance|money }}</span>
+                        {% elif term_by_role[role] %}<span class="not-set">Fee not set</span>
+                        {% else %}<span class="not-set">Term not set</span>{% endif %}
+                    </td>
+                    {% endfor %}
+                    <td><a class="text-action" href="{{ url_for('student_fees', student_id=row.student.id) }}">Manage fees →</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot><tr><td colspan="2">Totals for fees entered</td>{% for role in ("current", "next") %}<td><span class="money-main">{{ totals[role].due|money }}</span><span class="money-sub">Paid {{ totals[role].paid|money }} · Balance {{ totals[role].balance|money }}</span></td>{% endfor %}<td></td></tr></tfoot>
+        </table>
+    </div>
+    {% endif %}
+    {% endif %}
+</section>
+<script src="{{ url_for('static', filename='app.js') }}" defer></script>
+{% endblock %}

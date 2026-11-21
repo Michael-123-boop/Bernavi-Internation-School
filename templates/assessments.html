@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Assessment · Bernavi{% endblock %}
+{% block content %}
+<section class="page-heading-row">
+    <div>
+        <span class="eyebrow">SCHOOL OFFICE / MARKS</span>
+        <h1>Assessment</h1>
+        <p>Record individual activities for a class and subject.</p>
+    </div>
+    <a class="button button-secondary" href="{{ url_for('academics') }}">Manage terms & subjects</a>
+</section>
+<section class="roster-card assessment-card">
+    <form method="get" class="filter-row assessment-filters">
+        <label class="select-filter">
+            Term
+            <select name="term_id" required>
+                {% for term in terms %}<option value="{{ term.id }}" {{ "selected" if term.id == term_id else "" }}>{{ term.academic_year }} · {{ term.name }}{% if term.is_closed %} · Closed{% endif %}</option>{% endfor %}
+            </select>
+        </label>
+        <label class="select-filter">
+            Class
+            <select name="class_key" id="assessment-class" required>
+                {% for class in classes %}
+                <option value="{{ class.grade_level }}|{{ class.stream }}" data-grade="{{ class.grade_level }}" data-stream="{{ class.stream }}" {{ "selected" if class.grade_level == grade_level and class.stream == stream else "" }}>{{ class.grade_level }}{% if class.stream %} · {{ class.stream }}{% endif %}</option>
+                {% endfor %}
+            </select>
+            <input type="hidden" name="grade" id="assessment-grade" value="{{ grade_level }}">
+            <input type="hidden" name="stream" id="assessment-stream" value="{{ stream }}">
+        </label>
+        <label class="select-filter">
+            Subject
+            <select name="subject_id" required>
+                {% for subject in subjects %}<option value="{{ subject.id }}" {{ "selected" if subject.id == subject_id else "" }}>{{ subject.name }}</option>{% endfor %}
+            </select>
+        </label>
+        <button class="button button-secondary filter-button" type="submit">Open gradebook</button>
+    </form>
+
+    {% if assessment_error %}<div class="form-error assessment-error" role="alert">{{ assessment_error }}</div>{% endif %}
+    {% if term and term.is_closed %}<div class="term-locked-notice" role="status">This term is closed. Marks are read-only; reopen it in Academic setup to make corrections.</div>{% endif %}
+    {% if not terms %}
+    <div class="empty-state"><h3>Add an academic term first</h3><p>Create terms and mark the active term in Academic setup.</p><a class="button button-primary" href="{{ url_for('academics') }}">Set up academics</a></div>
+    {% elif not classes %}
+    <div class="empty-state"><h3>No student classes found</h3><p>Enroll students to create class groups.</p></div>
+    {% elif not students %}
+    <div class="empty-state"><h3>No students enrolled in this class yet</h3><p>The class and its default subjects are ready. Enrol students to begin entering marks.</p><a class="button button-primary" href="{{ url_for('new_student', grade=grade_level, stream=stream) }}">Enrol in {{ grade_level }}</a></div>
+    {% elif not subjects %}
+    <div class="empty-state"><h3>Add subjects for this class</h3><p>Subject lists are configured separately for each grade and stream.</p><a class="button button-primary" href="{{ url_for('academics') }}">Add class subjects</a></div>
+    {% else %}
+    <form method="post" class="gradebook-form">
+        <input type="hidden" name="csrf_token" value="{{ session.get('csrf_token', '') }}">
+        <input type="hidden" name="term_id" value="{{ term_id }}">
+        <input type="hidden" name="grade" value="{{ grade_level }}">
+        <input type="hidden" name="stream" value="{{ stream }}">
+        <input type="hidden" name="subject_id" value="{{ subject_id }}">
+        <div class="gradebook-heading">
+            <div><h2>{{ subjects|selectattr('id', 'equalto', subject_id)|map(attribute='name')|first }} · {{ grade_level }}{% if stream %} {{ stream }}{% endif %}</h2><p>Enter marks on the fixed scales shown: homework and exercises /5; class tests /10; midterm /20; exam /100. Save partial marks as they become available; the final total appears after all slots are filled.</p></div>
+            <span class="score-formula">Final /100 = Homework 5 + Exercises 5 + Tests 10 + Midterm 20 + Exam 60</span>
+        </div>
+        <div class="table-wrap">
+            <table class="mark-table">
+                <thead><tr><th scope="col">Student</th>{% for component in assessment_components %}<th scope="col">{{ component.label }}<br><small>{{ component.count }} {{ "entry" if component.count == 1 else "entries" }} · {{ component.weight }}%</small></th>{% endfor %}<th scope="col">Total<br><small>/100</small></th></tr></thead>
+                <tbody>
+                    {% for row in assessment_rows %}
+                    <tr>
+                        <td><div class="student-name-block"><span class="student-name">{{ row.student.first_name }} {{ row.student.last_name }}</span><span class="student-meta">{{ row.student.admission_number }}</span></div></td>
+                        {% for component in row.components %}
+                        <td class="mark-component-cell">
+                            <div class="mark-component-entries">
+                                {% for item in component["items"] %}
+                                <div class="mark-entry">
+                                    <span class="mark-entry-number">{{ component.short_label }} {{ item.number }}</span>
+                                    <input aria-label="{{ component.label }} {{ item.number }} score out of {{ component.maximum }} for {{ row.student.first_name }} {{ row.student.last_name }}" type="number" step="0.01" min="0" max="{{ component.maximum }}" name="{{ item.score_key }}" value="{{ item.score }}" placeholder="Score" {{ "disabled" if term and term.is_closed else "" }}>
+                                    <span class="mark-entry-scale">/ {{ component.maximum }}</span>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </td>
+                        {% endfor %}
+                        <td class="mark-total">{{ "%.2f"|format(row.final_score) if row.final_score is not none else "Pending" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if not term or not term.is_closed %}<div class="form-actions"><button class="button button-primary" type="submit">Save marks</button></div>{% endif %}
+    </form>
+    {% endif %}
+</section>
+<script src="{{ url_for('static', filename='app.js') }}" defer></script>
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Classes · Bernavi School Manager{% endblock %}
+{% block content %}
+<section class="page-heading-row">
+    <div>
+        <span class="eyebrow">SCHOOL OFFICE / CLASS GROUPS</span>
+        <h1>Classes</h1>
+        <p>All grade classes are ready with the correct subjects. Student groups appear under their selected stream.</p>
+    </div>
+</section>
+{% if classes %}
+<section class="class-grid">
+    {% for class in classes %}
+    <a class="class-card" href="{{ url_for('class_roster', grade_level=class.grade_level, stream=class.stream) }}">
+        <span class="class-card-kicker">BERNAVI CLASS</span>
+        <span class="class-card-name">{{ class.grade_level }}</span>
+        <span class="class-card-stream">{% if class.stream %}{{ class.stream }}{% elif class.grade_level.startswith("JHS") or class.grade_level == "Upper Primary 5" %}Single class{% else %}Unassigned stream{% endif %}</span>
+        <span class="class-card-footer">
+            <span><strong>{{ class.student_count }}</strong> {{ "student" if class.student_count == 1 else "students" }}</span>
+            <span class="class-card-subject-count">{{ class.subject_count }} subjects</span>
+            <span class="class-card-arrow" aria-hidden="true">→</span>
+        </span>
+    </a>
+    {% endfor %}
+</section>
+{% else %}
+<section class="empty-state card-empty">
+    <span class="empty-icon" aria-hidden="true">⌂</span>
+    <h3>No class groups yet</h3>
+    <p>Enroll students to create class groups, or update each student’s class and stream.</p>
+    <a class="button button-primary" href="{{ url_for('new_student') }}">Enrol a student</a>
+</section>
+{% endif %}
+{% endblock %}

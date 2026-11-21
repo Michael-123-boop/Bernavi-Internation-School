@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}{{ grade_level }} {{ stream }} · Bernavi{% endblock %}
+{% block content %}
+<section class="page-heading-row">
+    <div>
+        <a class="back-link" href="{{ url_for('classes') }}">← <span>All classes</span></a>
+        <span class="eyebrow">CLASS ROSTER</span>
+        <h1>{{ grade_level }}{% if stream %} · {{ stream }}{% endif %}</h1>
+        <p>{{ students|length }} enrolled {{ "student" if students|length == 1 else "students" }} in this class.</p>
+    </div>
+</section>
+<section class="class-subjects-card">
+    <div class="class-subjects-heading">
+        <h2>Subjects offered</h2>
+        <span>{{ subjects|length }} subjects</span>
+    </div>
+    <div class="class-subject-list">
+        {% for subject in subjects %}<span>{{ subject.name }}</span>{% endfor %}
+    </div>
+</section>
+<section class="roster-card">
+    {% if students %}
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th scope="col">Student</th><th scope="col">Admission no.</th><th scope="col">Guardian</th><th scope="col">Enrollment</th><th scope="col">Manage</th></tr>
+            </thead>
+            <tbody>
+                {% for student in students %}
+                <tr>
+                    <td>
+                        <div class="student-cell">
+                            <span class="avatar avatar-{{ loop.index % 5 }}" aria-hidden="true">{{ student.first_name[0] }}{{ student.last_name[0] }}</span>
+                            <span class="student-name-block">
+                                <span class="student-name">{{ student.first_name }} {{ student.last_name }}</span>
+                                <span class="student-meta">{{ student.gender or "Gender not recorded" }}{% if not student.guardian_name or not student.guardian_phone or not student.enrollment_date %} · Needs details{% endif %}</span>
+                            </span>
+                        </div>
+                    </td>
+                    <td><span class="admission-number">{{ student.admission_number }}</span>{% if student.admission_number_is_temporary %}<span class="provisional-badge">Provisional</span>{% endif %}</td>
+                    <td><span class="guardian-name">{{ student.guardian_name or "Not provided" }}</span><span class="guardian-phone">{{ student.guardian_phone or "Not provided" }}</span></td>
+                    <td class="date-cell">{{ student.enrollment_date or "Not provided" }}</td>
+                    <td class="actions-cell"><a class="text-action" href="{{ url_for('edit_student', student_id=student.id) }}">Edit</a><a class="text-action" href="{{ url_for('student_report', student_id=student.id) }}">Report</a><a class="text-action" href="{{ url_for('student_fees', student_id=student.id) }}">Fees</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state card-empty">
+        <h3>No students enrolled in this class yet</h3>
+        <p>The class and its subjects are ready. Enrol a student here to add them to this class.</p>
+        <a class="button button-primary" href="{{ url_for('new_student', grade=grade_level, stream=stream) }}">Enrol in {{ grade_level }}</a>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

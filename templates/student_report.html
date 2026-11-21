@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Student report · Bernavi{% endblock %}
+{% block content %}
+<section class="page-heading-row report-page-heading no-print">
+    <div><a class="back-link" href="{{ url_for('reports', term_id=term.id if term else '', grade=student.grade_level, stream=student.stream) }}">← <span>Back to class reports</span></a><span class="eyebrow">INDIVIDUAL STUDENT REPORT</span></div>
+    <div class="report-actions"><form method="get"><select name="term_id" aria-label="Select report term">{% for item in terms %}<option value="{{ item.id }}" {{ "selected" if term and item.id == term.id else "" }}>{{ item.academic_year }} · {{ item.name }}</option>{% endfor %}</select><button class="button button-secondary" type="submit">View term</button></form><button class="button button-primary" type="button" data-print>Print report</button></div>
+</section>
+{% if not term %}
+<section class="empty-state card-empty"><h3>No academic terms set up</h3><p>Create a term before printing a report.</p><a class="button button-primary" href="{{ url_for('academics') }}">Academic setup</a></section>
+{% else %}
+<article class="report-paper">
+    <header class="report-paper-header">
+        <img src="{{ url_for('static', filename='bernavi-logo.webp') }}" alt="Bernavi International School crest">
+        <div><span class="eyebrow">BERNAVI INTERNATIONAL SCHOOL</span><h1>STUDENT TERM REPORT</h1><p>{{ term.name }} · {{ term.academic_year }}</p></div>
+    </header>
+    <section class="report-student-details">
+        <div><span>Student</span><strong>{{ student.first_name }} {{ student.last_name }}</strong></div>
+        <div><span>Admission number</span><strong>{{ student.admission_number }}{% if student.admission_number_is_temporary %} · Provisional{% endif %}</strong></div>
+        <div><span>Class</span><strong>{{ student.grade_level }}{% if student.stream %} · {{ student.stream }}{% endif %}</strong></div>
+        <div><span>Gender</span><strong>{{ student.gender or "Not recorded" }}</strong></div>
+        <div><span>Term end date</span><strong>{{ term.end_date|school_date }}</strong></div>
+    </section>
+    {% if subjects %}
+    <div class="table-wrap">
+        <table class="report-marks">
+        <thead><tr><th scope="col">Subject</th><th scope="col">Homework<br><small>5% weight</small></th><th scope="col">Exercises<br><small>5% weight</small></th><th scope="col">Class tests<br><small>10% weight</small></th><th scope="col">Midterm<br><small>20% weight</small></th><th scope="col">End-term exam<br><small>60% weight</small></th><th scope="col">Final<br><small>/100</small></th><th scope="col">Subject position</th></tr></thead>
+            <tbody>
+                {% for row in report.subjects %}
+                <tr>
+                    <td>{{ row.subject.name }}</td>
+                {% for key in ("homework", "exercise", "test", "midterm", "exam") %}
+                {% set component = row.breakdown[key] %}
+                <td>
+                    {% if component.entry_count %}
+                    {{ "%.2f"|format(component.earned) }} / {{ "%.2f"|format(component.possible) }}
+                    <small>{{ "%.2f"|format(component.contribution) }} / {{ component.weight }}</small>
+                    {% else %}—{% endif %}
+                </td>
+                {% endfor %}
+                    <td><strong>{{ "%.2f"|format(row.final_score) if row.final_score is not none else "Pending" }}</strong></td>
+                    <td>{{ row.position if row.position is not none else "Pending" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <section class="report-summary">
+        <div><span>Overall class average</span><strong>{{ "%.2f"|format(report.average) if report.average is not none else "Pending marks" }}{% if report.average is not none %} / 100{% endif %}</strong></div>
+        <div><span>Overall class position</span><strong>{{ report.position if report.position is not none else "Pending marks" }}</strong></div>
+    </section>
+    <section class="teacher-remark">
+        <h2>Teacher’s remark</h2>
+        <p>{{ report.teacher_remark }}</p>
+    </section>
+    {% if report.average is none %}<p class="report-incomplete">Final scores and class positions appear after all activity slots are filled for every subject.</p>{% endif %}
+    {% else %}
+    <p class="report-incomplete">No subjects have been set up for this class yet.</p>
+    {% endif %}
+    <p class="report-formula">Each component is calculated as total score ÷ total maximum × its weight. Weights: homework 5%, class exercises 5%, class tests 10%, midterm 20%, and end-term exam 60%.</p>
+    <footer class="report-signatures"><div>Class teacher’s signature</div><div>Headteacher’s signature</div><div>Parent / guardian</div></footer>
+</article>
+{% endif %}
+<script src="{{ url_for('static', filename='app.js') }}" defer></script>
+{% endblock %}

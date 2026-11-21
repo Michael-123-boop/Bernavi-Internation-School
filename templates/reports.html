@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Term reports · Bernavi{% endblock %}
+{% block content %}
+<section class="page-heading-row">
+    <div><span class="eyebrow">SCHOOL OFFICE / REPORTING</span><h1>Term reports</h1><p>Review class standings and open individual printable student reports.</p></div>
+</section>
+<section class="roster-card">
+    <form method="get" class="filter-row report-filters">
+        <label class="select-filter">Term
+            <select name="term_id" required>
+                {% for item in terms %}<option value="{{ item.id }}" {{ "selected" if term and item.id == term.id else "" }}>{{ item.academic_year }} · {{ item.name }}{% if item.is_closed %} · Closed{% endif %}</option>{% endfor %}
+            </select>
+        </label>
+        <label class="select-filter">Class
+            <select name="class_key" id="report-class" required>
+                {% for item in classes %}
+                <option value="{{ item.grade_level }}|{{ item.stream }}" data-grade="{{ item.grade_level }}" data-stream="{{ item.stream }}" {{ "selected" if item.grade_level == grade_level and item.stream == stream else "" }}>{{ item.grade_level }}{% if item.stream %} · {{ item.stream }}{% endif %}</option>
+                {% endfor %}
+            </select>
+            <input type="hidden" name="grade" id="report-grade" value="{{ grade_level }}">
+            <input type="hidden" name="stream" id="report-stream" value="{{ stream }}">
+        </label>
+        <button class="button button-secondary filter-button" type="submit">View class</button>
+    </form>
+    {% if not terms %}
+    <div class="empty-state"><h3>Set up an academic term</h3><p>Terms are used to organize marks and reports.</p><a class="button button-primary" href="{{ url_for('academics') }}">Academic setup</a></div>
+    {% elif not classes %}
+    <div class="empty-state"><h3>No classes found</h3><p>Enroll students to build a class roster.</p></div>
+    {% elif grade_level and not class_reports %}
+    <div class="empty-state"><h3>No students enrolled in this class yet</h3><p>The class and its subjects are ready. Reports will appear after students are enrolled and marks are entered.</p></div>
+    {% elif grade_level and subjects %}
+    <div class="report-list-heading"><span><strong>{{ grade_level }}{% if stream %} · {{ stream }}{% endif %}</strong> · {{ term.name }} {{ term.academic_year }}</span><span>Ranked by average of subject scores · tied positions are shared</span></div>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th scope="col">Student</th><th scope="col">Subjects complete</th><th scope="col">Average /100</th><th scope="col">Overall class position</th><th scope="col">Report</th></tr></thead>
+            <tbody>
+                {% for item in class_reports %}
+                <tr>
+                    <td><span class="student-name">{{ item.student.first_name }} {{ item.student.last_name }}</span><span class="student-meta">{{ item.student.admission_number }}</span></td>
+                    <td>{{ item.subjects|selectattr('complete')|list|length }} / {{ subjects|length }}</td>
+                    <td>{{ "%.2f"|format(item.average) if item.average is not none else "Pending" }}</td>
+                    <td>{{ item.position if item.position is not none else "Pending" }}</td>
+                    <td><a class="text-action" href="{{ url_for('student_report', student_id=item.student.id, term_id=term.id) }}">Open report →</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% elif grade_level %}
+    <div class="empty-state"><h3>No subjects set up for this class</h3><p>Add the class subjects before creating term reports.</p><a class="button button-primary" href="{{ url_for('academics') }}">Add subjects</a></div>
+    {% else %}
+    <div class="empty-state"><h3>Select a term and class</h3><p>Choose a class to review report completion and student positions.</p></div>
+    {% endif %}
+</section>
+<script src="{{ url_for('static', filename='app.js') }}" defer></script>
+{% endblock %}

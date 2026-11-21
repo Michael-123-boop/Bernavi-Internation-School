@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Create administrator · Bernavi{% endblock %}
+{% block content %}
+<section class="auth-layout">
+    <div class="auth-intro">
+        <span class="eyebrow">WELCOME TO YOUR SCHOOL OFFICE</span>
+        <h1>A better way to keep every student record in order.</h1>
+        <p>Set up your administrator account to start enrolling students at Bernavi International School.</p>
+        <div class="auth-note">
+            <span class="note-icon" aria-hidden="true">i</span>
+            <p>This creates the first and only administrator account. Keep your password private.</p>
+        </div>
+    </div>
+    <div class="auth-card">
+        <span class="eyebrow">FIRST-TIME SETUP</span>
+        <h2>Create your administrator account</h2>
+        <p class="form-intro">Only someone with access to this computer should complete setup.</p>
+        {% if setup_error %}
+        <div class="form-error" role="alert">{{ setup_error }}</div>
+        {% endif %}
+        <form method="post" class="form-stack">
+            <input type="hidden" name="csrf_token" value="{{ session.get('csrf_token', '') }}">
+            <label>
+                Username
+                <input name="username" autocomplete="username" required minlength="3" maxlength="32" pattern="[A-Za-z0-9._\x2d]{3,32}" autofocus>
+                <span class="field-help">3–32 letters, numbers, dots, dashes, or underscores.</span>
+            </label>
+            <label>
+                Password
+                <input type="password" name="password" autocomplete="new-password" required minlength="12">
+                <span class="field-help">Use at least 12 characters.</span>
+            </label>
+            <label>
+                Confirm password
+                <input type="password" name="password_confirmation" autocomplete="new-password" required minlength="12">
+            </label>
+            <button class="button button-primary button-wide" type="submit">Create admin account <span aria-hidden="true">→</span></button>
+        </form>
+        <p class="privacy-footnote">Student records stay in a database on this computer.</p>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#482458">
+    <title>{% block title %}Bernavi School Manager{% endblock %}</title>
+    <link rel="icon" type="image/webp" href="{{ url_for('static', filename='bernavi-logo.webp') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="{{ url_for('dashboard') if g.administrator else url_for('login') }}">
+            <span class="brand-mark"><img src="{{ url_for('static', filename='bernavi-logo.webp') }}" alt=""></span>
+            <span class="brand-copy">
+                <strong>Bernavi</strong>
+                <span>INTERNATIONAL SCHOOL</span>
+            </span>
+        </a>
+        {% if g.administrator %}
+        <nav class="primary-nav" aria-label="School management">
+            <a class="{{ 'nav-active' if request.endpoint == 'dashboard' else '' }}" href="{{ url_for('dashboard') }}">Students</a>
+            <a class="{{ 'nav-active' if request.endpoint in ('classes', 'class_roster') else '' }}" href="{{ url_for('classes') }}">Classes</a>
+            <a class="{{ 'nav-active' if request.endpoint == 'academics' else '' }}" href="{{ url_for('academics') }}">Academics</a>
+            <a class="{{ 'nav-active' if request.endpoint == 'assessments' else '' }}" href="{{ url_for('assessments') }}">Assessment</a>
+            <a class="{{ 'nav-active' if request.endpoint in ('reports', 'student_report') else '' }}" href="{{ url_for('reports') }}">Reports</a>
+            <a class="{{ 'nav-active' if request.endpoint in ('fees', 'student_fees') else '' }}" href="{{ url_for('fees') }}">Fees</a>
+        </nav>
+        <div class="topbar-user">
+            <span class="admin-label"><span class="status-dot"></span> School administrator</span>
+            <span class="user-name">{{ g.administrator.username }}</span>
+            <form method="post" action="{{ url_for('logout') }}">
+                <input type="hidden" name="csrf_token" value="{{ session.get('csrf_token', '') }}">
+                <button class="sign-out" type="submit"><span aria-hidden="true">↪</span> Sign out</button>
+            </form>
+        </div>
+        {% endif %}
+    </header>
+
+    <main class="page-shell">
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <div class="flash-stack" role="status" aria-live="polite">
+                    {% for message in messages %}
+                        <div class="flash-message">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+    </main>
+    <footer class="site-footer">
+        <span>Bernavi International School</span>
+        <span>Student Records · Upper Primary & JHS 1–3</span>
+    </footer>
+</body>
+</html>

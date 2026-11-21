@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}{{ "Edit student" if student else "Enrol student" }} · Bernavi{% endblock %}
+{% block content %}
+<section class="form-page">
+    <a class="back-link" href="{{ url_for('dashboard') }}">← <span>Back to students</span></a>
+    <div class="form-page-heading">
+        <span class="eyebrow">STUDENT RECORDS / {{ "EDIT" if student else "NEW ENROLMENT" }}</span>
+        <h1>{{ "Edit student record" if student else "Enrol a student" }}</h1>
+        <p>{{ "Update the student and guardian details below." if student else "Add a student to the Bernavi Upper Primary and JHS roster." }}</p>
+    </div>
+    <form method="post" class="student-form-card">
+        <input type="hidden" name="csrf_token" value="{{ session.get('csrf_token', '') }}">
+        <div class="form-section-heading">
+            <span class="section-number">01</span>
+            <div><h2>Student details</h2><p>Enter the student’s official enrollment information.</p></div>
+        </div>
+        <div class="form-grid">
+            <label class="field-span-2">
+                Admission number <span class="required">*</span>
+                <input name="admission_number" value="{{ values.get('admission_number', '') }}" maxlength="40" required autocomplete="off" placeholder="e.g. BIS-2026-001">
+                {% if student and student.admission_number_is_temporary %}
+                <span class="field-help">This is a provisional ID generated from the student’s initials. Replace it with the official number when available.</span>
+                {% else %}
+                <span class="field-help">Each student must have a unique admission number.</span>
+                {% endif %}
+            </label>
+            <label>
+                First name <span class="required">*</span>
+                <input name="first_name" value="{{ values.get('first_name', '') }}" maxlength="80" required autocomplete="given-name">
+            </label>
+            <label>
+                Last name <span class="required">*</span>
+                <input name="last_name" value="{{ values.get('last_name', '') }}" maxlength="160" required autocomplete="family-name">
+            </label>
+            <label>
+                Grade level <span class="required">*</span>
+                <select name="grade_level" required>
+                    <option value="">Choose a grade</option>
+                    {% for grade in grade_levels %}
+                        <option value="{{ grade }}" {{ "selected" if values.get('grade_level', '') == grade else "" }}>{{ grade }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label>
+                Class / stream
+                <input name="stream" value="{{ values.get('stream', '') }}" maxlength="32" placeholder="e.g. A">
+                <span class="field-help">Optional, if the grade has different classes or streams.</span>
+            </label>
+            <label>
+                Gender
+                <select name="gender">
+                    <option value="">Not recorded</option>
+                    <option value="Boy" {{ "selected" if values.get('gender', '') == "Boy" else "" }}>Boy</option>
+                    <option value="Girl" {{ "selected" if values.get('gender', '') == "Girl" else "" }}>Girl</option>
+                </select>
+                <span class="field-help">Record only if confirmed by the school.</span>
+            </label>
+            <label>
+                Enrollment date
+                <input type="date" name="enrollment_date" value="{{ values.get('enrollment_date', '') }}">
+                <span class="field-help">Can be added when confirmed.</span>
+            </label>
+        </div>
+
+        <div class="form-divider"></div>
+        <div class="form-section-heading">
+            <span class="section-number section-number-gold">02</span>
+            <div><h2>Parent or guardian</h2><p>Contact details for the student’s primary guardian.</p></div>
+        </div>
+        <div class="form-grid">
+            <label class="field-span-2">
+                Guardian’s full name
+                <input name="guardian_name" value="{{ values.get('guardian_name', '') }}" maxlength="100" autocomplete="name">
+            </label>
+            <label>
+                Phone number
+                <input type="tel" name="guardian_phone" value="{{ values.get('guardian_phone', '') }}" maxlength="40" autocomplete="tel">
+                <span class="field-help">Can be added when confirmed.</span>
+            </label>
+            <label>
+                Email address
+                <input type="email" name="guardian_email" value="{{ values.get('guardian_email', '') }}" maxlength="120" autocomplete="email">
+                <span class="field-help">Optional.</span>
+            </label>
+        </div>
+        <div class="form-actions">
+            <a class="button button-quiet" href="{{ url_for('dashboard') }}">Cancel</a>
+            <button class="button button-primary" type="submit">{{ "Save changes" if student else "Save student record" }} <span aria-hidden="true">→</span></button>
+        </div>
+    </form>
+    <p class="form-privacy"><span aria-hidden="true">◆</span> Only collect the student and guardian information the school needs.</p>
+</section>
+<script src="{{ url_for('static', filename='app.js') }}" defer></script>
+{% endblock %}
