@@ -4,6 +4,13 @@ import re
 import secrets
 import sqlite3
 from contextlib import closing
+
+from postgres_backend import (
+    INTEGRITY_ERRORS as POSTGRES_INTEGRITY_ERRORS,
+    connect as connect_postgres,
+    initialize_schema as initialize_postgres_schema,
+    table_columns as postgres_table_columns,
+)
 from datetime import date, datetime, timezone
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from functools import wraps
@@ -48,10 +55,14 @@ def get_secret_key():
 app.config.update(
     SECRET_KEY=get_secret_key(),
     DATABASE=str(Path(app.instance_path) / "bernavi.sqlite3"),
+    DATABASE_URL=os.environ.get("DATABASE_URL"),
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
     MAX_CONTENT_LENGTH=512 * 1024,
 )
+
+INTEGRITY_ERRORS = (sqlite3.IntegrityError,) + POSTGRES_INTEGRITY_ERRORS
+
 
 GRADE_LEVELS = ("Upper Primary 4", "Upper Primary 5", "Upper Primary 6", "JHS 1", "JHS 2", "JHS 3")
 ACADEMIC_TERM_NAMES = ("Term 1", "Term 2")
@@ -118,6 +129,10 @@ def ensure_class_setup(db, grade_level, stream, created_at=None):
 
 
 def connect_db():
+    database_url = app.config.get("DATABASE_URL") or os.environ.get("DATABASE_URL")
+    if database_url:
+        return connect_postgres(database_url)
+
     connection = sqlite3.connect(app.config["DATABASE"])
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_keys = ON")
@@ -127,8 +142,11 @@ def connect_db():
 
 def init_db():
     with closing(connect_db()) as db, db:
-        db.executescript(
-            """
+        if app.config.get("DATABASE_URL") or os.environ.get("DATABASE_URL"):
+            initialize_postgres_schema(db)
+        else:
+            db.executescript(
+                """
             CREATE TABLE IF NOT EXISTS administrators (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 username TEXT NOT NULL COLLATE NOCASE UNIQUE,
@@ -241,18 +259,22 @@ def init_db():
             );
             """
         )
-        student_columns = {
-            column["name"] for column in db.execute("PRAGMA table_info(students)").fetchall()
-        }
+        student_columns = (
+            postgres_table_columns(db, "students")
+            if app.config.get("DATABASE_URL") or os.environ.get("DATABASE_URL")
+            else {column["name"] for column in db.execute("PRAGMA table_info(students)").fetchall()}
+        )
         if "gender" not in student_columns:
             db.execute("ALTER TABLE students ADD COLUMN gender TEXT NOT NULL DEFAULT ''")
         if "admission_number_is_temporary" not in student_columns:
             db.execute(
                 "ALTER TABLE students ADD COLUMN admission_number_is_temporary INTEGER NOT NULL DEFAULT 0"
             )
-        term_columns = {
-            column["name"] for column in db.execute("PRAGMA table_info(academic_terms)").fetchall()
-        }
+        term_columns = (
+            postgres_table_columns(db, "academic_terms")
+            if app.config.get("DATABASE_URL") or os.environ.get("DATABASE_URL")
+            else {column["name"] for column in db.execute("PRAGMA table_info(academic_terms)").fetchall()}
+        )
         if "is_closed" not in term_columns:
             db.execute("ALTER TABLE academic_terms ADD COLUMN is_closed INTEGER NOT NULL DEFAULT 0")
         if "end_date" not in term_columns:
@@ -964,7 +986,7 @@ def academics():
                         save_academic_term(db, academic_year, name, role, now)
                 except ValueError as error:
                     flash(str(error))
-                except sqlite3.IntegrityError:
+                except INTEGRITY_ERRORS:
                     flash("That term status is already assigned. Please try again.")
                 else:
                     flash(f"{name} saved. The other term for this academic year is available as well.")
