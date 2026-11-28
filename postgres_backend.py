@@ -14,14 +14,15 @@ class PostgresConnection:
 
     @staticmethod
     def _translate(sql):
-        sql = re.sub(r"\\s+COLLATE\\s+NOCASE\\b", "", sql, flags=re.IGNORECASE)
-        sql = re.sub(r"\\bLIKE\\b", "ILIKE", sql, flags=re.IGNORECASE)
+        sql = re.sub(r"([A-Za-z_][A-Za-z0-9_.]*)\s+COLLATE\s+NOCASE\b", r"LOWER(\1)", sql, flags=re.IGNORECASE)
+        sql = re.sub(r"\bLIKE\b", "ILIKE", sql, flags=re.IGNORECASE)
+        sql = re.sub(r"\b(username|admission_number|name)\s*=\s*\?", r"LOWER(\1) = LOWER(?)", sql, flags=re.IGNORECASE)
         ignored_insert = bool(
-            re.search(r"\\bINSERT\\s+OR\\s+IGNORE\\s+INTO\\b", sql, flags=re.IGNORECASE)
+            re.search(r"\bINSERT\s+OR\s+IGNORE\s+INTO\b", sql, flags=re.IGNORECASE)
         )
         if ignored_insert:
             sql = re.sub(
-                r"\\bINSERT\\s+OR\\s+IGNORE\\s+INTO\\b",
+                r"\bINSERT\s+OR\s+IGNORE\s+INTO\b",
                 "INSERT INTO",
                 sql,
                 count=1,
