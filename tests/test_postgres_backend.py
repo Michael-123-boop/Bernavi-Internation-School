@@ -2,6 +2,7 @@ import os
 import unittest
 
 from postgres_backend import connect, initialize_schema, table_columns
+from app import app
 
 
 class PostgresBackendTests(unittest.TestCase):
@@ -43,6 +44,28 @@ class PostgresBackendTests(unittest.TestCase):
         self.assertIn("admission_number_is_temporary", table_columns(self.db, "students"))
         self.assertIn("is_closed", table_columns(self.db, "academic_terms"))
         self.assertIn("end_date", table_columns(self.db, "academic_terms"))
+
+
+    def test_flask_setup_and_dashboard_use_postgresql(self):
+        client = app.test_client()
+        setup_page = client.get("/setup")
+        self.assertEqual(setup_page.status_code, 200)
+        with client.session_transaction() as browser_session:
+            csrf_token = browser_session["csrf_token"]
+
+        response = client.post(
+            "/setup",
+            data={
+                "csrf_token": csrf_token,
+                "username": "postgresadmin",
+                "password": "postgres-test-password-123",
+                "password_confirmation": "postgres-test-password-123",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        dashboard = client.get("/")
+        self.assertEqual(dashboard.status_code, 200)
+        self.assertIn(b"Bernavi", dashboard.data)
 
     def test_sqlite_insert_ignore_and_qmark_translation(self):
         with self.db:
