@@ -1,8 +1,11 @@
 import os
+import sqlite3
+import tempfile
 import unittest
 
 from postgres_backend import connect, initialize_schema, table_columns
-from app import app
+from app import app, init_db
+from migrate_sqlite_to_postgres import migrate
 
 
 class PostgresBackendTests(unittest.TestCase):
@@ -66,6 +69,64 @@ class PostgresBackendTests(unittest.TestCase):
         dashboard = client.get("/")
         self.assertEqual(dashboard.status_code, 200)
         self.assertIn(b"Bernavi", dashboard.data)
+
+
+    def test_sqlite_to_postgres_migration_preserves_existing_records(self):
+        database_url = os.environ["DATABASE_URL"]
+        migration_url = os.environ["MIGRATION_DATABASE_URL"]
+        previous_database_url = app.config.get("DATABASE_URL")
+        previous_database_path = app.config["DATABASE"]
+        os.environ.pop("DATABASE_URL", None)
+
+        try:
+            with tempfile.TemporaryDirectory() as folder:
+                sqlite_path = os.path.join(folder, "source.sqlite3")
+                app.config["DATABASE_URL"] = None
+                app.config["DATABASE"] = sqlite_path
+                init_db()
+
+                with sqlite3.connect(sqlite_path) as source:
+                    source.execute(
+                        """
+                        INSERT INTO administrators (username, password_hash, created_at)
+                        VALUES (?, ?, ?)
+                        """,
+                        ("migratedadmin", "test-password-hash", "2026-01-01"),
+                    )
+                    source.execute(
+                        """
+                        INSERT INTO students (
+                            admission_number, first_name, last_name, grade_level, stream,
+                            guardian_name, guardian_phone, guardian_email, enrollment_date,
+                            gender, admission_number_is_temporary, archived_at, created_at, updated_at
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        (
+                            "BIS-MIG-001", "Ama", "Mensah", "JHS 1", "A",
+                            "Kofi Mensah", "0200000000", "", "2026-01-01",
+                            "", 0, None, "2026-01-01", "2026-01-01",
+                        ),
+                    )
+
+                copied = migrate(sqlite_path, migration_url)
+                self.assertEqual(copied["administrators"], 1)
+                self.assertEqual(copied["students"], 1)
+
+                with connect(migration_url) as migrated_db:
+                    administrator = migrated_db.execute(
+                        "SELECT username FROM administrators WHERE username = ?",
+                        ("migratedadmin",),
+                    ).fetchone()
+                    student = migrated_db.execute(
+                        "SELECT admission_number, first_name FROM students WHERE admission_number = ?",
+                        ("BIS-MIG-001",),
+                    ).fetchone()
+                    self.assertEqual(administrator["username"], "migratedadmin")
+                    self.assertEqual(student["first_name"], "Ama")
+        finally:
+            app.config["DATABASE_URL"] = previous_database_url
+            app.config["DATABASE"] = previous_database_path
+            os.environ["DATABASE_URL"] = database_url
 
     def test_sqlite_insert_ignore_and_qmark_translation(self):
         with self.db:
