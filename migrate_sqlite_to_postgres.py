@@ -35,6 +35,15 @@ def migrate(sqlite_path, database_url):
 
     with closing(sqlite3.connect(str(source_path))) as source:
         source.row_factory = sqlite3.Row
+        integrity = source.execute("PRAGMA integrity_check").fetchone()[0]
+        if integrity != "ok":
+            raise RuntimeError(f"SQLite integrity check failed: {integrity}")
+        foreign_key_issues = source.execute("PRAGMA foreign_key_check").fetchall()
+        if foreign_key_issues:
+            raise RuntimeError(
+                f"SQLite database has {len(foreign_key_issues)} foreign-key violations; "
+                "resolve them before migrating."
+            )
         with closing(connect(database_url)) as target:
             with target:
                 initialize_schema(target)
