@@ -30,6 +30,7 @@ If there are no existing records to transfer, skip this step; the application cr
 - Repository: `Michael-123-boop/Bernavi-Internation-School`
 - Branch: `postgres-migration`
 - Runtime: Python
+- Region: Singapore (match the existing PostgreSQL database region)
 - Build command: `pip install -r requirements.txt`
 - Start command: `gunicorn app:app`
 
