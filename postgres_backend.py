@@ -77,14 +77,17 @@ def connect(database_url):
 POSTGRES_SCHEMA = """
 CREATE TABLE IF NOT EXISTS administrators (
     id BIGSERIAL PRIMARY KEY,
-    username TEXT NOT NULL UNIQUE,
+    username TEXT NOT NULL,
     password_hash TEXT NOT NULL,
     created_at TEXT NOT NULL
 );
 
+CREATE UNIQUE INDEX IF NOT EXISTS administrators_username_ci
+    ON administrators(LOWER(username));
+
 CREATE TABLE IF NOT EXISTS students (
     id BIGSERIAL PRIMARY KEY,
-    admission_number TEXT NOT NULL UNIQUE,
+    admission_number TEXT NOT NULL,
     first_name TEXT NOT NULL,
     last_name TEXT NOT NULL,
     grade_level TEXT NOT NULL,
@@ -99,6 +102,9 @@ CREATE TABLE IF NOT EXISTS students (
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS students_admission_number_ci
+    ON students(LOWER(admission_number));
 
 CREATE TABLE IF NOT EXISTS academic_terms (
     id BIGSERIAL PRIMARY KEY,
@@ -130,9 +136,10 @@ CREATE TABLE IF NOT EXISTS subjects (
     grade_level TEXT NOT NULL,
     stream TEXT NOT NULL DEFAULT '',
     name TEXT NOT NULL,
-    created_at TEXT NOT NULL,
-    UNIQUE (grade_level, stream, name)
+    created_at TEXT NOT NULL
 );
+CREATE UNIQUE INDEX IF NOT EXISTS subjects_class_name_ci
+    ON subjects(grade_level, stream, LOWER(name));
 
 CREATE TABLE IF NOT EXISTS assessment_scores (
     id BIGSERIAL PRIMARY KEY,
