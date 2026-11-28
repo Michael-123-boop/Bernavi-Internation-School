@@ -9,3 +9,4 @@ db.sqlite3
 instance/secret_key
 staticfiles/
 .pytest_cache/
+app_sqlite_backup.py
