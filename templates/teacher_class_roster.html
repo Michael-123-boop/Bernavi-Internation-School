@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{{ grade_level }} · My Class · Bernavi{% endblock %}
+{% block content %}
+<section class="page-heading-row">
+    <div>
+        <a class="back-link" href="{{ url_for('my_classes') }}">← <span>My Classes</span></a>
+        <span class="eyebrow">ASSIGNED CLASS / {{ academic_year }}</span>
+        <h1>{{ grade_level }}{% if stream %} · {{ stream }}{% endif %}</h1>
+        <p>{{ students|length }} active students in this assigned class.</p>
+    </div>
+</section>
+<section class="class-subjects-card">
+    <div class="class-subjects-heading">
+        <h2>Accessible subjects</h2>
+        <span>{{ subjects|length }} subjects</span>
+    </div>
+    <div class="class-subject-list">
+        {% for subject in subjects %}<span>{{ subject.name }}</span>{% endfor %}
+    </div>
+</section>
+<section class="roster-card">
+    {% if students %}
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Student</th><th>Admission no.</th><th>Class</th></tr></thead>
+            <tbody>
+                {% for student in students %}
+                <tr>
+                    <td>{{ student.first_name }} {{ student.last_name }}</td>
+                    <td>{{ student.admission_number }}</td>
+                    <td>{{ student.grade_level }}{% if student.stream %} · {{ student.stream }}{% endif %}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="settings-empty">There are no active students in this class.</p>
+    {% endif %}
+</section>
+{% endblock %}

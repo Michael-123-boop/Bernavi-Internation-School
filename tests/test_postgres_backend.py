@@ -8,6 +8,10 @@ from app import app, init_db
 from migrate_sqlite_to_postgres import migrate
 
 
+@unittest.skipUnless(
+    os.environ.get("DATABASE_URL"),
+    "Set DATABASE_URL to run tests that require a PostgreSQL test database.",
+)
 class PostgresBackendTests(unittest.TestCase):
     def setUp(self):
         database_url = os.environ["DATABASE_URL"]
@@ -21,14 +25,33 @@ class PostgresBackendTests(unittest.TestCase):
     def test_schema_contains_all_application_tables(self):
         expected = {
             "administrators",
+            "roles",
+            "permissions",
+            "users",
+            "user_roles",
+            "role_permissions",
+            "staff",
             "students",
             "academic_terms",
             "class_groups",
             "subjects",
+            "teacher_assignments",
             "assessment_scores",
             "assessment_entries",
             "student_fees",
+            "student_fee_items",
             "fee_payments",
+            "payment_details",
+            "financial_adjustments",
+            "school_expenses",
+            "attendance_records",
+            "attendance_registers",
+            "school_announcements",
+            "syllabus_coverage",
+            "staff_reviews",
+            "student_documents",
+            "student_guardians",
+            "student_movement_history",
         }
         actual = {
             row["table_name"]

@@ -30,6 +30,7 @@
     <div class="empty-state"><h3>No students enrolled in this class yet</h3><p>The class and its subjects are ready. Reports will appear after students are enrolled and marks are entered.</p></div>
     {% elif grade_level and subjects %}
     <div class="report-list-heading"><span><strong>{{ grade_level }}{% if stream %} · {{ stream }}{% endif %}</strong> · {{ term.name }} {{ term.academic_year }}</span><span>Ranked by average of subject scores · tied positions are shared</span></div>
+    {% if published_only %}<p class="term-locked-notice">Only published subject results are included in these reports.</p>{% endif %}
     <div class="table-wrap">
         <table>
             <thead><tr><th scope="col">Student</th><th scope="col">Subjects complete</th><th scope="col">Average /100</th><th scope="col">Overall class position</th><th scope="col">Report</th></tr></thead>

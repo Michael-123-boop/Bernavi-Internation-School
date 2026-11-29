@@ -2,7 +2,7 @@
 {% block title %}{{ "Edit student" if student else "Enrol student" }} · Bernavi{% endblock %}
 {% block content %}
 <section class="form-page">
-    <a class="back-link" href="{{ url_for('dashboard') }}">← <span>Back to students</span></a>
+    <a class="back-link" href="{{ url_for('students_list') }}">← <span>Back to students</span></a>
     <div class="form-page-heading">
         <span class="eyebrow">STUDENT RECORDS / {{ "EDIT" if student else "NEW ENROLMENT" }}</span>
         <h1>{{ "Edit student record" if student else "Enrol a student" }}</h1>
@@ -84,7 +84,7 @@
             </label>
         </div>
         <div class="form-actions">
-            <a class="button button-quiet" href="{{ url_for('dashboard') }}">Cancel</a>
+            <a class="button button-quiet" href="{{ url_for('students_list') }}">Cancel</a>
             <button class="button button-primary" type="submit">{{ "Save changes" if student else "Save student record" }} <span aria-hidden="true">→</span></button>
         </div>
     </form>

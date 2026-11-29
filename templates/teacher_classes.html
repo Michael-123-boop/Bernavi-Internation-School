@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}My Classes · Bernavi{% endblock %}
+{% block content %}
+<section class="page-heading-row">
+    <div>
+        <span class="eyebrow">TEACHER PORTAL / ASSIGNMENTS</span>
+        <h1>My Classes</h1>
+        <p>Only classes and subjects assigned to your staff account are listed here.</p>
+    </div>
+</section>
+<section class="roster-card">
+    {% if assignments %}
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Class</th><th>Assignment</th><th>Subject</th><th>Academic year</th><th>Students</th><th></th></tr></thead>
+            <tbody>
+                {% for assignment in assignments %}
+                <tr>
+                    <td>{{ assignment.grade_level }}{% if assignment.stream %} · {{ assignment.stream }}{% endif %}</td>
+                    <td>{{ "Class Teacher" if assignment.role_code == "class_teacher" else "Subject Teacher" }}</td>
+                    <td>{{ assignment.subject_name or "All class subjects" }}</td>
+                    <td>{{ assignment.academic_year }}</td>
+                    <td>{{ assignment.student_count }}</td>
+                    <td><a class="text-action" href="{{ url_for('my_class_roster', class_group_id=assignment.class_group_id, academic_year=assignment.academic_year) }}">Open class</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state card-empty">
+        <h3>No active class assignments</h3>
+        <p>Ask the school administrator to assign your account to a class or subject for an academic year.</p>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

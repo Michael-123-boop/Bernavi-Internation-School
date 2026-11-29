@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ dashboard.title }} · Bernavi{% endblock %}
+{% block content %}
+<section class="welcome-banner role-welcome-banner">
+    <div class="welcome-copy">
+        <span class="eyebrow">{{ dashboard.eyebrow }}</span>
+        <h1>{{ dashboard.title }}</h1>
+        <p>{{ dashboard.description }}</p>
+    </div>
+    <span class="welcome-decoration" aria-hidden="true"></span>
+</section>
+
+<section class="role-dashboard-cards" aria-label="{{ role_name }} summary">
+    {% for card in dashboard.cards %}
+    <article class="role-dashboard-card">
+        <span class="stat-label">{{ card.label }}</span>
+        <strong class="role-dashboard-value">{{ card.value }}</strong>
+        <span class="stat-caption">{{ card.detail }}</span>
+    </article>
+    {% endfor %}
+</section>
+
+<section class="role-dashboard-sections" aria-label="{{ role_name }} actions">
+    {% for section in dashboard.sections %}
+    <article class="settings-card role-dashboard-section">
+        <h2>{{ section.title }}</h2>
+        <p>{{ section.description }}</p>
+        {% if section.links %}
+        <div class="role-dashboard-links">
+            {% for label, endpoint in section.links %}
+            <a class="button button-secondary" href="{{ url_for(endpoint) }}">{{ label }} <span aria-hidden="true">→</span></a>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </article>
+    {% endfor %}
+</section>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Staff performance · Bernavi{% endblock %}
+{% block content %}
+<section class="page-heading-row">
+    <div><span class="eyebrow">ACADEMIC LEADERSHIP</span><h1>Staff performance</h1><p>Record qualitative reviews and recommendations. Reviews use documented observations rather than an automated score.</p></div>
+</section>
+{% if can_manage %}
+<section class="settings-card">
+    <h2>Write or update a review</h2>
+    <form method="post" class="stacked-form">
+        <input type="hidden" name="csrf_token" value="{{ session.get('csrf_token', '') }}">
+        <label>Staff member
+            <select name="staff_id" required>{% for member in staff %}<option value="{{ member.id }}">{{ member.first_name }} {{ member.last_name }} · {{ member.job_title }}</option>{% endfor %}</select>
+        </label>
+        <label>Review period <input name="review_period" maxlength="80" placeholder="e.g. 2026–2027 Term 1" required></label>
+        <label>Strengths observed <textarea name="strengths" rows="3" maxlength="2000" required></textarea></label>
+        <label>Areas for improvement <textarea name="improvement_areas" rows="3" maxlength="2000" required></textarea></label>
+        <label>Recommendations and follow-up <textarea name="recommendations" rows="3" maxlength="2000"></textarea></label>
+        <div class="form-actions"><button class="button button-primary" type="submit">Save review</button></div>
+    </form>
+</section>
+{% endif %}
+<section class="roster-card">
+    <div class="roster-heading"><div><span class="section-kicker">REVIEW RECORDS</span><h2>Staff reviews</h2></div></div>
+    {% for review in reviews %}
+    <article class="settings-card">
+        <h2>{{ review.first_name }} {{ review.last_name }}</h2><p>{{ review.staff_number }} · {{ review.review_period }} · Updated {{ review.updated_at[:10] }} by {{ review.reviewer }}</p>
+        <dl><dt>Strengths</dt><dd>{{ review.strengths }}</dd><dt>Areas for improvement</dt><dd>{{ review.improvement_areas }}</dd>{% if review.recommendations %}<dt>Recommendations</dt><dd>{{ review.recommendations }}</dd>{% endif %}</dl>
+    </article>
+    {% else %}<div class="empty-state"><h3>No staff reviews recorded</h3><p>Reviews entered by the headteacher or administrator will appear here for authorized management.</p></div>{% endfor %}
+</section>
+{% endblock %}

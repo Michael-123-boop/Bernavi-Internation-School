@@ -46,8 +46,8 @@
             <p>{{ "Search and manage your current student records." if status == "active" else "Restore a student to return them to the active roster." }}</p>
         </div>
         <div class="roster-tabs" aria-label="Student record status">
-            <a class="{{ 'tab-active' if status == 'active' else '' }}" href="{{ url_for('dashboard', status='active') }}">Active <span>{{ active_count }}</span></a>
-            <a class="{{ 'tab-active' if status == 'archived' else '' }}" href="{{ url_for('dashboard', status='archived') }}">Archived <span>{{ archived_count }}</span></a>
+            <a class="{{ 'tab-active' if status == 'active' else '' }}" href="{{ url_for('students_list', status='active') }}">Active <span>{{ active_count }}</span></a>
+            <a class="{{ 'tab-active' if status == 'archived' else '' }}" href="{{ url_for('students_list', status='archived') }}">Archived <span>{{ archived_count }}</span></a>
         </div>
     </div>
 
@@ -110,6 +110,7 @@
                     <td class="actions-cell">
                         {% if status == "active" %}
                         <a class="text-action" href="{{ url_for('edit_student', student_id=student.id) }}"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m14 5 5 5M4 20l4.3-.9L19 8.4a2.1 2.1 0 0 0-3-3L5.3 16.1 4 20Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg> Edit</a>
+                        {% if "students.documents.view" in g.permissions or "students.documents.manage" in g.permissions %}<a class="text-action" href="{{ url_for('student_admission', student_id=student.id) }}">Admission file</a>{% endif %}
                         <form method="post" action="{{ url_for('archive_student', student_id=student.id) }}" data-confirm="Remove {{ student.first_name }} {{ student.last_name }} from the active roster? Their record will be kept and can be restored.">
                             <input type="hidden" name="csrf_token" value="{{ session.get('csrf_token', '') }}">
                             <button class="text-action text-action-muted" type="submit"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16m-10 4v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg> Remove</button>

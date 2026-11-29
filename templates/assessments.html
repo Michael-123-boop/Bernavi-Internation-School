@@ -38,6 +38,9 @@
 
     {% if assessment_error %}<div class="form-error assessment-error" role="alert">{{ assessment_error }}</div>{% endif %}
     {% if term and term.is_closed %}<div class="term-locked-notice" role="status">This term is closed. Marks are read-only; reopen it in Academic setup to make corrections.</div>{% endif %}
+    {% if result_submission and result_submission.status != "draft" %}
+    <div class="term-locked-notice" role="status">Results status: <strong>{{ result_submission.status|title }}</strong>.{% if teacher_scoped %} Marks are locked until management returns them for correction.{% endif %}</div>
+    {% endif %}
     {% if not terms %}
     <div class="empty-state"><h3>Add an academic term first</h3><p>Create terms and mark the active term in Academic setup.</p><a class="button button-primary" href="{{ url_for('academics') }}">Set up academics</a></div>
     {% elif not classes %}
@@ -70,7 +73,7 @@
                                 {% for item in component["items"] %}
                                 <div class="mark-entry">
                                     <span class="mark-entry-number">{{ component.short_label }} {{ item.number }}</span>
-                                    <input aria-label="{{ component.label }} {{ item.number }} score out of {{ component.maximum }} for {{ row.student.first_name }} {{ row.student.last_name }}" type="number" step="0.01" min="0" max="{{ component.maximum }}" name="{{ item.score_key }}" value="{{ item.score }}" placeholder="Score" {{ "disabled" if term and term.is_closed else "" }}>
+                                    <input aria-label="{{ component.label }} {{ item.number }} score out of {{ component.maximum }} for {{ row.student.first_name }} {{ row.student.last_name }}" type="number" step="0.01" min="0" max="{{ component.maximum }}" name="{{ item.score_key }}" value="{{ item.score }}" placeholder="Score" {{ "disabled" if term and term.is_closed or teacher_scoped and result_submission and result_submission.status != "draft" else "" }}>
                                     <span class="mark-entry-scale">/ {{ component.maximum }}</span>
                                 </div>
                                 {% endfor %}
@@ -83,7 +86,16 @@
                 </tbody>
             </table>
         </div>
-        {% if not term or not term.is_closed %}<div class="form-actions"><button class="button button-primary" type="submit">Save marks</button></div>{% endif %}
+        {% if not term or not term.is_closed %}
+        <div class="form-actions">
+            {% if not teacher_scoped or not result_submission or result_submission.status == "draft" %}
+            <button class="button button-primary" type="submit" name="action" value="save">Save marks</button>
+            {% endif %}
+            {% if teacher_scoped and (not result_submission or result_submission.status == "draft") %}
+            <button class="button button-secondary" type="submit" name="action" value="submit">Submit all results</button>
+            {% endif %}
+        </div>
+        {% endif %}
     </form>
     {% endif %}
 </section>

@@ -7,6 +7,7 @@ __pycache__/
 db.sqlite3
 *.sqlite3
 instance/secret_key
+instance/student_uploads/
 staticfiles/
 .pytest_cache/
 app_sqlite_backup.py

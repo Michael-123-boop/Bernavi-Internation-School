@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Announcements · Bernavi{% endblock %}
+{% block content %}
+<section class="page-heading-row">
+    <div><span class="eyebrow">SCHOOL OFFICE</span><h1>Announcements</h1><p>Publish internal notices for Bernavi staff. Parent messaging is not enabled.</p></div>
+</section>
+{% if can_manage %}
+<section class="settings-card">
+    <div class="settings-card-heading"><span class="section-number">NEW</span><div><h2>Write an announcement</h2><p>Announcements are saved as drafts and must be published before staff can see them.</p></div></div>
+    <form method="post" class="stacked-form">
+        <input type="hidden" name="csrf_token" value="{{ session.get('csrf_token', '') }}">
+        <input type="hidden" name="action" value="create">
+        <label>Title <input name="title" maxlength="140" required></label>
+        <label>Announcement <textarea name="body" rows="5" maxlength="4000" required></textarea></label>
+        <label>Audience
+            <select name="audience">
+                <option value="all">All staff accounts</option>
+                <option value="teachers">Teachers and headteacher</option>
+                <option value="management">Management staff</option>
+                <option value="role">One role</option>
+            </select>
+        </label>
+        <label>Role
+            <select name="audience_role">
+                {% for code, name in role_names %}<option value="{{ code }}">{{ name }}</option>{% endfor %}
+            </select>
+        </label>
+        <div class="form-actions"><button class="button button-primary" type="submit">Save draft</button></div>
+    </form>
+</section>
+{% if drafts %}
+<section class="roster-card">
+    <div class="roster-heading"><div><span class="section-kicker">NOT PUBLISHED</span><h2>Drafts and archived notices</h2></div></div>
+    {% for item in drafts %}
+    <article class="settings-list-row">
+        <div><strong>{{ item.title }}</strong><small>{{ item.audience|title }} · {{ item.status|title }} · {{ item.author }}</small><p>{{ item.body }}</p></div>
+        {% if item.status == "draft" %}
+        <form method="post"><input type="hidden" name="csrf_token" value="{{ session.get('csrf_token', '') }}"><input type="hidden" name="announcement_id" value="{{ item.id }}"><input type="hidden" name="action" value="publish"><button class="button button-secondary" type="submit">Publish</button></form>
+        {% endif %}
+    </article>
+    {% endfor %}
+</section>
+{% endif %}
+{% endif %}
+<section class="roster-card">
+    <div class="roster-heading"><div><span class="section-kicker">PUBLISHED</span><h2>Staff notices</h2></div></div>
+    {% for item in announcements %}
+    <article class="settings-card"><span class="eyebrow">{{ item.published_at[:10]|school_date }} · {{ item.audience|title }}</span><h2>{{ item.title }}</h2><p>{{ item.body }}</p><small>Published by {{ item.author }}</small>
+        {% if can_manage %}<form method="post"><input type="hidden" name="csrf_token" value="{{ session.get('csrf_token', '') }}"><input type="hidden" name="announcement_id" value="{{ item.id }}"><input type="hidden" name="action" value="archive"><button class="text-action" type="submit">Archive</button></form>{% endif %}
+    </article>
+    {% else %}<div class="empty-state"><h3>No published announcements</h3><p>Published notices for your role will appear here.</p></div>{% endfor %}
+</section>
+{% endblock %}

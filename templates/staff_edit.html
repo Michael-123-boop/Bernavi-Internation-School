@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Edit staff profile · Bernavi{% endblock %}
+{% block content %}
+<section class="page-heading-row">
+    <div><a class="back-link" href="{{ url_for('staff_management') }}">← <span>Staff & teacher assignments</span></a><span class="eyebrow">STAFF PROFILE</span><h1>Edit staff details</h1><p>Update this staff member’s profile and login username.</p></div>
+</section>
+<section class="settings-card password-card">
+    {% if error %}<div class="form-error" role="alert">{{ error }}</div>{% endif %}
+    <form method="post" class="form-grid settings-form">
+        <input type="hidden" name="csrf_token" value="{{ session.get('csrf_token', '') }}">
+        <label>First name <span class="required">*</span>
+            <input name="first_name" required maxlength="80" value="{{ values.first_name }}">
+        </label>
+        <label>Last name <span class="required">*</span>
+            <input name="last_name" required maxlength="160" value="{{ values.last_name }}">
+        </label>
+        <label>Staff number <span class="required">*</span>
+            <input name="staff_number" required maxlength="40" value="{{ values.staff_number }}">
+        </label>
+        <label>Job title <span class="required">*</span>
+            <input name="job_title" required maxlength="100" value="{{ values.job_title }}">
+        </label>
+        <label>Phone
+            <input name="phone" type="tel" maxlength="40" value="{{ values.phone }}">
+        </label>
+        <label>Email
+            <input name="email" type="email" maxlength="120" value="{{ values.email }}">
+        </label>
+        <label class="field-span-2">Login username <span class="required">*</span>
+            <input name="username" required minlength="3" maxlength="32" value="{{ values.username }}" autocomplete="off">
+        </label>
+        <div class="field-span-2 form-actions">
+            <button class="button button-primary" type="submit">Save staff details</button>
+            <a class="button button-secondary" href="{{ url_for('staff_management') }}">Cancel</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

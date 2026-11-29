@@ -16,36 +16,98 @@
         {% if fee %}
         <div class="fee-summary">
             <div><span>Fee due</span><strong>{{ fee.amount_due_pesewas|money }}</strong></div>
+            <div><span>Approved adjustment</span><strong>{{ fee.adjusted_pesewas|money }}</strong></div>
             <div><span>Paid</span><strong>{{ fee.paid_pesewas|money }}</strong></div>
-            <div><span>Balance</span><strong>{{ (fee.amount_due_pesewas - fee.paid_pesewas)|money }}</strong></div>
+            <div><span>Balance</span><strong>{{ (fee.amount_due_pesewas - fee.adjusted_pesewas - fee.paid_pesewas)|money }}</strong></div>
         </div>
+        <p><a class="text-action" href="{{ url_for('fee_invoice', student_id=student.id, term_id=term.id) }}">View / print fee invoice</a></p>
         {% else %}<p class="settings-empty">No fee has been entered for this term.</p>{% endif %}
+        {% if fee_items.get(term.id) %}
+        <div class="payment-history">
+            <h3>Fee breakdown</h3>
+            {% for item in fee_items[term.id] %}
+            <div class="settings-list-row">
+                <span>{{ item.description or (item.category|replace("_", " ")|title) }}<small>{{ item.category|replace("_", " ")|title }}</small></span>
+                <strong>{{ item.amount_pesewas|money }}</strong>
+                {% if can_manage and item.category != "school_fee" %}
+                <form method="post">
+                    <input type="hidden" name="csrf_token" value="{{ session.get('csrf_token', '') }}">
+                    <input type="hidden" name="action" value="remove_charge">
+                    <input type="hidden" name="term_id" value="{{ term.id }}">
+                    <input type="hidden" name="charge_id" value="{{ item.id }}">
+                    <button class="text-action" type="submit">Remove</button>
+                </form>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% if can_manage %}
+        <form method="post" class="fee-form">
+            <input type="hidden" name="csrf_token" value="{{ session.get('csrf_token', '') }}">
+            <input type="hidden" name="action" value="add_charge">
+            <input type="hidden" name="term_id" value="{{ term.id }}">
+            <h3>Add fee category</h3>
+            <label>Category
+                <select name="category" required>
+                    {% for code, label in fee_categories %}
+                    {% if code != "school_fee" %}<option value="{{ code }}">{{ label }}</option>{% endif %}
+                    {% endfor %}
+                </select>
+            </label>
+            <label>Description <input name="charge_description" maxlength="200" required></label>
+            <label>Amount (GHS) <input type="number" name="charge_amount" min="0.01" step="0.01" required></label>
+            <button class="button button-secondary" type="submit">Add charge</button>
+        </form>
+        {% endif %}
+        {% if can_manage %}
         <form method="post" class="fee-form">
             <input type="hidden" name="csrf_token" value="{{ session.get('csrf_token', '') }}">
             <input type="hidden" name="action" value="set_fee">
             <input type="hidden" name="term_id" value="{{ term.id }}">
-            <label>Set total school fee (GHS)
-                <input type="number" name="amount_due" min="0" step="0.01" value="{{ '%.2f'|format(fee.amount_due_pesewas / 100) if fee else '' }}" required>
+            <label>Base school fee (GHS)
+                <input type="number" name="amount_due" min="0" step="0.01" value="{{ '%.2f'|format(base_fees[term.id] / 100) if fee else '' }}" required>
             </label>
             <button class="button button-secondary" type="submit">Save fee</button>
         </form>
+        {% endif %}
         {% if fee %}
         <form method="post" class="fee-form payment-form">
             <input type="hidden" name="csrf_token" value="{{ session.get('csrf_token', '') }}">
             <input type="hidden" name="action" value="record_payment">
             <input type="hidden" name="term_id" value="{{ term.id }}">
             <label>Record payment (GHS)
-                <input type="number" name="payment_amount" min="0.01" step="0.01" max="{{ '%.2f'|format((fee.amount_due_pesewas - fee.paid_pesewas) / 100) }}" required>
+                <input type="number" name="payment_amount" min="0.01" step="0.01" max="{{ '%.2f'|format((fee.amount_due_pesewas - fee.adjusted_pesewas - fee.paid_pesewas) / 100) }}" required>
             </label>
             <label>Payment date <input type="date" name="paid_on" value="{{ today }}" required></label>
-            <label>Receipt / note <input name="note" maxlength="200" placeholder="Optional reference"></label>
-            <button class="button button-primary" type="submit" {% if fee.amount_due_pesewas == fee.paid_pesewas %}disabled{% endif %}>Record payment</button>
+            <label>Payment method <select name="payment_method" required><option value="cash">Cash</option><option value="mobile_money">Mobile money</option><option value="bank">Bank transfer</option><option value="cheque">Cheque</option><option value="other">Other</option></select></label>
+            <label>Transaction reference <input name="reference" maxlength="100" placeholder="Optional bank or mobile money reference"></label>
+            <label>Note <input name="note" maxlength="200" placeholder="Optional note"></label>
+            <button class="button button-primary" type="submit" {% if fee.amount_due_pesewas <= fee.adjusted_pesewas + fee.paid_pesewas %}disabled{% endif %}>Record payment</button>
+        </form>
+        {% endif %}
+        {% if can_adjust and fee %}
+        <form method="post" class="fee-form">
+            <input type="hidden" name="csrf_token" value="{{ session.get('csrf_token', '') }}"><input type="hidden" name="action" value="create_adjustment"><input type="hidden" name="term_id" value="{{ term.id }}">
+            <h3>Request a concession</h3>
+            <label>Type <select name="adjustment_type"><option value="discount">Discount</option><option value="scholarship">Scholarship</option><option value="concession">Concession</option></select></label>
+            <label>Amount (GHS) <input type="number" name="adjustment_amount" min="0.01" step="0.01" max="{{ '%.2f'|format(fee.amount_due_pesewas / 100) }}" required></label>
+            <label>Reason <input name="adjustment_reason" maxlength="300" required></label>
+            <button class="button button-secondary" type="submit">Request approval</button>
         </form>
         {% endif %}
         {% if payment_history[term.id] %}
-        <div class="payment-history"><h3>Payment history</h3>{% for payment in payment_history[term.id] %}<div class="settings-list-row"><span>{{ payment.paid_on }}{% if payment.note %}<small>{{ payment.note }}</small>{% endif %}</span><strong>{{ payment.amount_pesewas|money }}</strong></div>{% endfor %}</div>
+        <div class="payment-history"><h3>Payment history</h3>{% for payment in payment_history[term.id] %}<div class="settings-list-row"><span>{{ payment.paid_on }} · {{ payment.payment_method|replace("_", " ")|title if payment.payment_method else "Legacy record" }}{% if payment.note %}<small>{{ payment.note }}</small>{% endif %}{% if payment.reference %}<small>Reference: {{ payment.reference }}</small>{% endif %}{% if payment.reversed_at %}<small>REVERSED: {{ payment.reversal_reason }}</small>{% endif %}</span><strong>{{ payment.amount_pesewas|money }}{% if payment.receipt_number %}<small><a class="text-action" href="{{ url_for('payment_receipt', payment_id=payment.id) }}">{{ payment.receipt_number }}</a></small>{% endif %}</strong></div>{% endfor %}</div>
         {% endif %}
     </article>
+    {% endfor %}
+</section>
+{% endif %}
+{% if adjustments %}
+<section class="roster-card">
+    <div class="roster-heading"><div><span class="section-kicker">FINANCIAL ADJUSTMENTS</span><h2>Discount and scholarship requests</h2></div></div>
+    {% for adjustment in adjustments %}
+    <div class="settings-list-row"><span>{{ adjustment.adjustment_type|title }} · {{ adjustment.amount_pesewas|money }}<small>{{ adjustment.reason }} · {{ adjustment.status|title }} · Requested by {{ adjustment.requested_by_name }}</small>{% if adjustment.decided_by_name %}<small>Decision by {{ adjustment.decided_by_name }}</small>{% endif %}</span></div>
     {% endfor %}
 </section>
 {% endif %}

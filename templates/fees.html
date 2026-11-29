@@ -15,10 +15,10 @@
             <input type="hidden" name="stream" id="fee-stream" value="{{ stream }}">
         </label>
         <button class="button button-secondary filter-button" type="submit">Filter</button>
-        <a class="button button-secondary" href="{{ url_for('academics') }}">Academic setup</a>
+        {% if "academics.manage" in g.permissions %}<a class="button button-secondary" href="{{ url_for('academics') }}">Academic setup</a>{% endif %}
     </form>
     {% if not terms %}
-    <div class="empty-state"><h3>Set your current and next terms</h3><p>Fees are recorded against academic terms. Create a term and label it Current or Next in Academic setup.</p><a class="button button-primary" href="{{ url_for('academics') }}">Set up terms</a></div>
+    <div class="empty-state"><h3>Set your current and next terms</h3><p>Fees are recorded against academic terms. {% if "academics.manage" in g.permissions %}Create a term and label it Current or Next in Academic setup.{% else %}Ask an administrator to configure the academic terms.{% endif %}</p>{% if "academics.manage" in g.permissions %}<a class="button button-primary" href="{{ url_for('academics') }}">Set up terms</a>{% endif %}</div>
     {% else %}
     {% if not term_by_role.current or not term_by_role.next %}<div class="info-banner">Assign both a <strong>Current</strong> term and a <strong>Next</strong> term in Academic setup to see both fee periods here.</div>{% endif %}
     {% if not financial_rows %}

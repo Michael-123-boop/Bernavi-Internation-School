@@ -10,25 +10,67 @@
 </head>
 <body>
     <header class="topbar">
-        <a class="brand" href="{{ url_for('dashboard') if g.administrator else url_for('login') }}">
+        <a class="brand" href="{{ url_for('dashboard') if g.user else url_for('login') }}">
             <span class="brand-mark"><img src="{{ url_for('static', filename='bernavi-logo.webp') }}" alt=""></span>
             <span class="brand-copy">
                 <strong>Bernavi</strong>
                 <span>INTERNATIONAL SCHOOL</span>
             </span>
         </a>
-        {% if g.administrator %}
+        {% if g.user %}
         <nav class="primary-nav" aria-label="School management">
-            <a class="{{ 'nav-active' if request.endpoint == 'dashboard' else '' }}" href="{{ url_for('dashboard') }}">Students</a>
+            {% if "students.view" in g.permissions %}
+            <a class="{{ 'nav-active' if request.endpoint == 'students_list' else '' }}" href="{{ url_for('students_list') }}">Students</a>
+            {% endif %}
+            {% if "classes.view" in g.permissions %}
             <a class="{{ 'nav-active' if request.endpoint in ('classes', 'class_roster') else '' }}" href="{{ url_for('classes') }}">Classes</a>
+            {% endif %}
+            {% if "classes.view_assigned" in g.permissions and "classes.view" not in g.permissions %}
+            <a class="{{ 'nav-active' if request.endpoint in ('my_classes', 'my_class_roster') else '' }}" href="{{ url_for('my_classes') }}">My Classes</a>
+            {% endif %}
+            {% if "staff.manage" in g.permissions %}
+            <a class="{{ 'nav-active' if request.endpoint == 'staff_management' else '' }}" href="{{ url_for('staff_management') }}">Staff</a>
+            {% endif %}
+            {% if "academics.manage" in g.permissions %}
             <a class="{{ 'nav-active' if request.endpoint == 'academics' else '' }}" href="{{ url_for('academics') }}">Academics</a>
+            {% endif %}
+            {% if "assessments.manage" in g.permissions or "assessments.submit_assigned" in g.permissions %}
             <a class="{{ 'nav-active' if request.endpoint == 'assessments' else '' }}" href="{{ url_for('assessments') }}">Assessment</a>
+            {% endif %}
+            {% if "results.review" in g.permissions or "results.approve" in g.permissions or "results.publish" in g.permissions %}
+            <a class="{{ 'nav-active' if request.endpoint == 'results_review' else '' }}" href="{{ url_for('results_review') }}">Results approval</a>
+            {% endif %}
+            {% if "notifications.view" in g.permissions %}
+            <a class="{{ 'nav-active' if request.endpoint == 'notifications' else '' }}" href="{{ url_for('notifications') }}">Notifications</a>
+            {% endif %}
+            {% if "reports.view" in g.permissions %}
             <a class="{{ 'nav-active' if request.endpoint in ('reports', 'student_report') else '' }}" href="{{ url_for('reports') }}">Reports</a>
+            {% endif %}
+            {% if "finance.view" in g.permissions %}
             <a class="{{ 'nav-active' if request.endpoint in ('fees', 'student_fees') else '' }}" href="{{ url_for('fees') }}">Fees</a>
+            {% endif %}
+            {% if "finance.report" in g.permissions %}
+            <a class="{{ 'nav-active' if request.endpoint == 'finance_office' else '' }}" href="{{ url_for('finance_office') }}">Finance</a>
+            {% endif %}
+            {% if "attendance.view" in g.permissions or "attendance.view_assigned" in g.permissions or "attendance.submit_assigned" in g.permissions %}
+            <a class="{{ 'nav-active' if request.endpoint == 'attendance' else '' }}" href="{{ url_for('attendance') }}">Attendance</a>
+            {% endif %}
+            {% if "announcements.view" in g.permissions or "announcements.manage" in g.permissions %}
+            <a class="{{ 'nav-active' if request.endpoint == 'announcements' else '' }}" href="{{ url_for('announcements') }}">Announcements</a>
+            {% endif %}
+            {% if "syllabus.view" in g.permissions or "syllabus.view_assigned" in g.permissions or "syllabus.update_assigned" in g.permissions %}
+            <a class="{{ 'nav-active' if request.endpoint == 'syllabus_coverage' else '' }}" href="{{ url_for('syllabus_coverage') }}">Syllabus</a>
+            {% endif %}
+            {% if "staff_performance.view" in g.permissions or "staff_performance.manage" in g.permissions %}
+            <a class="{{ 'nav-active' if request.endpoint == 'staff_performance' else '' }}" href="{{ url_for('staff_performance') }}">Staff reviews</a>
+            {% endif %}
         </nav>
         <div class="topbar-user">
-            <span class="admin-label"><span class="status-dot"></span> School administrator</span>
-            <span class="user-name">{{ g.administrator.username }}</span>
+            <span class="admin-label"><span class="status-dot"></span> {{ g.role_names|join(" · ") }}</span>
+            <span class="user-name">{{ g.user.username }}</span>
+            {% if not g.user.must_change_password %}
+            <a class="text-action" href="{{ url_for('change_password') }}">Change password</a>
+            {% endif %}
             <form method="post" action="{{ url_for('logout') }}">
                 <input type="hidden" name="csrf_token" value="{{ session.get('csrf_token', '') }}">
                 <button class="sign-out" type="submit"><span aria-hidden="true">↪</span> Sign out</button>

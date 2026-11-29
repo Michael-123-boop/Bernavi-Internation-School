@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Syllabus coverage · Bernavi{% endblock %}
+{% block content %}
+<section class="page-heading-row">
+    <div><span class="eyebrow">TEACHING & LEARNING{% if academic_year %} · {{ academic_year }}{% endif %}</span><h1>Syllabus coverage</h1><p>Teachers record topics covered; academic leaders review progress. The school has not supplied a standard syllabus list, so topics are entered by staff.</p></div>
+</section>
+{% if can_update %}
+<section class="settings-card">
+    <h2>Record a topic covered</h2>
+    {% if assignments %}
+    <form method="post" class="stacked-form">
+        <input type="hidden" name="csrf_token" value="{{ session.get('csrf_token', '') }}">
+        <label>Class and subject
+            <select name="class_group_id|subject_id" required>
+                {% for item in assignments %}<option value="{{ item.class_group_id }}|{{ item.subject_id }}">{{ item.grade_level }}{% if item.stream %} · {{ item.stream }}{% endif %} · {{ item.name }}</option>{% endfor %}
+            </select>
+        </label>
+        <label>Topic covered <input name="topic" maxlength="160" required></label>
+        <label>Date covered <input type="date" name="taught_on" value="{{ today }}" required></label>
+        <label>Progress note <textarea name="progress_note" maxlength="500"></textarea></label>
+        <div class="form-actions"><button class="button button-primary" type="submit">Save coverage</button></div>
+    </form>
+    {% else %}<p class="settings-empty">No assigned subject is available for the current academic year.</p>{% endif %}
+</section>
+{% endif %}
+<section class="roster-card">
+    <div class="roster-heading"><div><span class="section-kicker">COVERAGE LOG</span><h2>Topics recorded</h2></div></div>
+    {% for item in coverage %}
+    <article class="settings-list-row"><div><strong>{{ item.topic }}</strong><small>{{ item.grade_level }}{% if item.stream %} · {{ item.stream }}{% endif %} · {{ item.subject_name }} · {{ item.taught_on }} · {{ item.first_name }} {{ item.last_name }}</small>{% if item.progress_note %}<p>{{ item.progress_note }}</p>{% endif %}</div></article>
+    {% else %}<div class="empty-state"><h3>No syllabus topics recorded yet</h3><p>Coverage entries will appear here after teachers log what they have taught.</p></div>{% endfor %}
+</section>
+{% endblock %}

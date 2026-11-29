@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Receipt {{ receipt.receipt_number }} · Bernavi{% endblock %}
+{% block content %}
+<section class="page-heading-row">
+    <div><span class="eyebrow">BERNAVI INTERNATIONAL SCHOOL</span><h1>Fee payment receipt</h1><p>Receipt no. {{ receipt.receipt_number }}</p></div>
+    <button class="button button-primary" type="button" onclick="window.print()">Print receipt</button>
+</section>
+<section class="settings-card credentials-card">
+    {% if receipt.reversed_at %}<div class="info-banner">REVERSED — {{ receipt.reversal_reason }}</div>{% endif %}
+    <div class="settings-card-heading"><span class="section-number">BIS</span><div><h2>Official payment record</h2><p>{{ receipt.term_name }} · {{ receipt.academic_year }}</p></div></div>
+    <dl class="credential-list">
+        <div><dt>Student</dt><dd>{{ receipt.first_name }} {{ receipt.last_name }}</dd></div>
+        <div><dt>Admission number</dt><dd>{{ receipt.admission_number }}</dd></div>
+        <div><dt>Class</dt><dd>{{ receipt.grade_level }}{% if receipt.stream %} · {{ receipt.stream }}{% endif %}</dd></div>
+        <div><dt>Payment date</dt><dd>{{ receipt.paid_on|school_date }}</dd></div>
+        <div><dt>Amount received</dt><dd><strong>{{ receipt.amount_pesewas|money }}</strong></dd></div>
+        <div><dt>Payment method</dt><dd>{{ receipt.payment_method|replace("_", " ")|title }}</dd></div>
+        {% if receipt.reference %}<div><dt>Transaction reference</dt><dd>{{ receipt.reference }}</dd></div>{% endif %}
+        {% if receipt.note %}<div><dt>Note</dt><dd>{{ receipt.note }}</dd></div>{% endif %}
+        <div><dt>Recorded by</dt><dd>{{ receipt.received_by }}</dd></div>
+    </dl>
+    <div class="form-actions"><a class="button button-secondary" href="{{ url_for('student_fees', student_id=receipt.student_id) }}">Back to student fees</a></div>
+</section>
+{% endblock %}

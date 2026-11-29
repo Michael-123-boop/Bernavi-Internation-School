@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Notifications · Bernavi{% endblock %}
+{% block content %}
+<section class="page-heading-row">
+    <div><span class="eyebrow">SCHOOL OFFICE / UPDATES</span><h1>Notifications</h1><p>Important updates for your role.</p></div>
+</section>
+<section class="roster-card">
+    {% if not notifications %}
+    <div class="empty-state"><h3>You’re all caught up</h3><p>New result workflow updates will appear here.</p></div>
+    {% else %}
+    <div class="notification-list">
+        {% for item in notifications %}
+        <article class="notification-item {{ 'notification-unread' if not item.is_read else '' }}">
+            <div><h2>{{ item.title }}</h2><p>{{ item.message }}</p><small>{{ item.created_at }}</small></div>
+            <div class="report-actions">
+                {% if item.link %}<a class="text-action" href="{{ item.link }}">Open →</a>{% endif %}
+                {% if not item.is_read %}
+                <form method="post">
+                    <input type="hidden" name="csrf_token" value="{{ session.get('csrf_token', '') }}">
+                    <input type="hidden" name="notification_id" value="{{ item.id }}">
+                    <button class="button button-secondary" type="submit">Mark read</button>
+                </form>
+                {% endif %}
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

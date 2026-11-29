@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Results approval · Bernavi{% endblock %}
+{% block content %}
+<section class="page-heading-row">
+    <div>
+        <span class="eyebrow">ACADEMIC LEADERSHIP / RESULTS</span>
+        <h1>Results approval</h1>
+        <p>Review submitted class and subject results before approval and publication.</p>
+    </div>
+</section>
+<section class="roster-card">
+    {% if not submissions %}
+    <div class="empty-state"><h3>No result records yet</h3><p>Submitted teacher results will appear here for review.</p></div>
+    {% else %}
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th scope="col">Term</th><th scope="col">Class</th><th scope="col">Subject</th><th scope="col">Submitted by</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead>
+            <tbody>
+                {% for item in submissions %}
+                <tr>
+                    <td>{{ item.term_name }} · {{ item.academic_year }}</td>
+                    <td>{{ item.grade_level }}{% if item.stream %} · {{ item.stream }}{% endif %}</td>
+                    <td>{{ item.subject_name }}</td>
+                    <td>{{ item.submitted_by_name or "—" }}</td>
+                    <td><span class="status-pill">{{ item.status|title }}</span></td>
+                    <td>
+                        <div class="report-actions">
+                            <a class="text-action" href="{{ url_for('assessments', term_id=item.term_id, grade=item.grade_level, stream=item.stream, subject_id=item.subject_id) }}">Open marks</a>
+                            {% if item.status == "submitted" and "results.review" in g.permissions %}
+                            <form method="post">
+                                <input type="hidden" name="csrf_token" value="{{ session.get('csrf_token', '') }}">
+                                <input type="hidden" name="submission_id" value="{{ item.id }}">
+                                <button class="button button-secondary" type="submit" name="action" value="review">Mark reviewed</button>
+                                <button class="button button-secondary" type="submit" name="action" value="return">Return to teacher</button>
+                            </form>
+                            {% elif item.status == "reviewed" and "results.approve" in g.permissions %}
+                            <form method="post">
+                                <input type="hidden" name="csrf_token" value="{{ session.get('csrf_token', '') }}">
+                                <input type="hidden" name="submission_id" value="{{ item.id }}">
+                                <button class="button button-secondary" type="submit" name="action" value="approve">Approve results</button>
+                                <button class="button button-secondary" type="submit" name="action" value="return">Return to teacher</button>
+                            </form>
+                            {% elif item.status == "approved" and "results.publish" in g.permissions %}
+                            <form method="post">
+                                <input type="hidden" name="csrf_token" value="{{ session.get('csrf_token', '') }}">
+                                <input type="hidden" name="submission_id" value="{{ item.id }}">
+                                <button class="button button-primary" type="submit" name="action" value="publish">Publish results</button>
+                            </form>
+                            {% elif item.status in ("submitted", "reviewed", "approved") and "results.review" in g.permissions %}
+                            <form method="post">
+                                <input type="hidden" name="csrf_token" value="{{ session.get('csrf_token', '') }}">
+                                <input type="hidden" name="submission_id" value="{{ item.id }}">
+                                <button class="button button-secondary" type="submit" name="action" value="return">Return to teacher</button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

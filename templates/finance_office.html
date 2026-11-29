@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Finance · Bernavi{% endblock %}
+{% block content %}
+<section class="page-heading-row">
+    <div><span class="eyebrow">FINANCE OFFICE</span><h1>Financial oversight</h1><p>Income is based on fee payments; expenses are included only after approval. Amounts are in GHS.</p></div>
+</section>
+<section class="roster-card">
+    <form method="get" class="filter-row">
+        <label>From <input type="date" name="from" value="{{ start_date }}"></label>
+        <label>To <input type="date" name="to" value="{{ end_date }}"></label>
+        <button class="button button-secondary" type="submit">Update report</button>
+    </form>
+    <section class="role-dashboard-cards">
+        <article class="role-dashboard-card"><span class="stat-label">Fee income</span><strong class="role-dashboard-value">{{ income|money }}</strong></article>
+        <article class="role-dashboard-card"><span class="stat-label">Approved expenditure</span><strong class="role-dashboard-value">{{ expenses_total|money }}</strong></article>
+        <article class="role-dashboard-card"><span class="stat-label">Net recorded</span><strong class="role-dashboard-value">{{ net_income|money }}</strong></article>
+    </section>
+</section>
+
+{% if can_manage %}
+<section class="settings-card">
+    <h2>Record an expense</h2><p>New expenses remain pending until the Proprietor approves or rejects them.</p>
+    <form method="post" class="stacked-form">
+        <input type="hidden" name="csrf_token" value="{{ session.get('csrf_token', '') }}"><input type="hidden" name="action" value="record_expense">
+        <label>Category <select name="category"><option>Utilities</option><option>Supplies</option><option>Repairs</option><option>Transport</option><option>Salaries</option><option>Other</option></select></label>
+        <label>Payee / supplier <input name="payee" maxlength="120"></label>
+        <label>Description <textarea name="description" maxlength="500" required></textarea></label>
+        <label>Amount (GHS) <input type="number" name="amount" min="0.01" step="0.01" required></label>
+        <label>Date <input type="date" name="expense_date" value="{{ today }}" required></label>
+        <div class="form-actions"><button class="button button-primary" type="submit">Submit for approval</button></div>
+    </form>
+</section>
+{% endif %}
+
+<section class="roster-card">
+    <div class="roster-heading"><div><span class="section-kicker">APPROVALS</span><h2>Pending financial adjustments</h2></div></div>
+    {% for item in adjustments %}
+    <div class="settings-list-row"><div><strong>{{ item.first_name }} {{ item.last_name }} · {{ item.adjustment_type|title }} {{ item.amount_pesewas|money }}</strong><small>{{ item.term_name }} · {{ item.reason }} · Requested by {{ item.requested_by_name }}</small></div>
+        {% if can_approve %}
+        <div class="role-dashboard-links">
+            <form method="post"><input type="hidden" name="csrf_token" value="{{ session.get('csrf_token', '') }}"><input type="hidden" name="action" value="approve_adjustment"><input type="hidden" name="adjustment_id" value="{{ item.id }}"><button class="button button-secondary" type="submit">Approve</button></form>
+            <form method="post"><input type="hidden" name="csrf_token" value="{{ session.get('csrf_token', '') }}"><input type="hidden" name="action" value="reject_adjustment"><input type="hidden" name="adjustment_id" value="{{ item.id }}"><button class="button button-secondary" type="submit">Reject</button></form>
+        </div>
+        {% endif %}
+    </div>
+    {% else %}<p class="settings-empty">No financial adjustment requests are waiting for approval.</p>{% endfor %}
+</section>
+
+<section class="roster-card">
+    <div class="roster-heading"><div><span class="section-kicker">PAYMENT CHECKS</span><h2>Payments awaiting reconciliation</h2></div></div>
+    {% for payment in unreconciled %}
+    <div class="settings-list-row"><div><strong>{{ payment.first_name }} {{ payment.last_name }} · {{ payment.amount_pesewas|money }}</strong><small>{{ payment.admission_number }} · {{ payment.paid_on }} · {{ payment.receipt_number }} · {{ payment.payment_method|replace("_", " ")|title }}{% if payment.reference %} · {{ payment.reference }}{% endif %}</small></div>
+        {% if can_reconcile %}<form method="post"><input type="hidden" name="csrf_token" value="{{ session.get('csrf_token', '') }}"><input type="hidden" name="action" value="reconcile_payment"><input type="hidden" name="payment_id" value="{{ payment.payment_id }}"><button class="button button-secondary" type="submit">Mark reconciled</button></form>{% endif %}
+    </div>
+    {% else %}<p class="settings-empty">All receipt-tracked payments are reconciled.</p>{% endfor %}
+</section>
+
+<section class="roster-card">
+    <div class="roster-heading"><div><span class="section-kicker">EXPENDITURE</span><h2>Expense records</h2></div></div>
+    {% for expense in expenses %}
+    <div class="settings-list-row"><div><strong>{{ expense.category }} · {{ expense.amount_pesewas|money }} · {{ expense.status|title }}</strong><small>{{ expense.expense_date }} · {{ expense.payee or "No payee recorded" }} · {{ expense.description }} · Submitted by {{ expense.submitted_by_name }}</small></div>
+        {% if can_approve and expense.status == "pending" and expense.submitted_by != g.user.id %}
+        <div class="role-dashboard-links">
+            <form method="post"><input type="hidden" name="csrf_token" value="{{ session.get('csrf_token', '') }}"><input type="hidden" name="action" value="approve_expense"><input type="hidden" name="expense_id" value="{{ expense.id }}"><button class="button button-secondary" type="submit">Approve</button></form>
+            <form method="post"><input type="hidden" name="csrf_token" value="{{ session.get('csrf_token', '') }}"><input type="hidden" name="action" value="reject_expense"><input type="hidden" name="expense_id" value="{{ expense.id }}"><button class="button button-secondary" type="submit">Reject</button></form>
+        </div>
+        {% endif %}
+    </div>
+    {% else %}<p class="settings-empty">No expenses recorded.</p>{% endfor %}
+</section>
+{% endblock %}

@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block title %}Staff & teacher assignments · Bernavi{% endblock %}
+{% block content %}
+<section class="page-heading-row">
+    <div>
+        <span class="eyebrow">SCHOOL OFFICE / STAFF</span>
+        <h1>Staff & teacher assignments</h1>
+        <p>Create staff login accounts, assign their system roles, and connect teachers to classes and subjects.</p>
+    </div>
+</section>
+
+<section class="settings-grid">
+    <article class="settings-card">
+        <div class="settings-card-heading">
+            <span class="section-number">01</span>
+            <div><h2>Create a staff profile</h2><p>Leave the login fields blank to generate a username. Management credentials are shown immediately; a teacher login is activated and issued after the first class or subject assignment. All temporary passwords must be changed at first sign-in. A teacher may hold both Class Teacher and Subject Teacher roles.</p></div>
+        </div>
+        <form method="post" class="form-grid settings-form">
+            <input type="hidden" name="csrf_token" value="{{ session.get('csrf_token', '') }}">
+            <input type="hidden" name="action" value="create_staff">
+            <label>
+                Username
+                <input name="username" minlength="3" maxlength="32" autocomplete="off" placeholder="Auto-generate from staff number">
+            </label>
+            <label>
+                Temporary password
+                <input name="password" type="password" minlength="12" autocomplete="new-password" placeholder="Generate a secure password">
+                <span class="field-help">Leave blank to generate a secure password. For teachers, it is issued when the first assignment is saved.</span>
+            </label>
+            <label>
+                Staff number <span class="required">*</span>
+                <input name="staff_number" required maxlength="40">
+            </label>
+            <label>
+                Job title <span class="required">*</span>
+                <input name="job_title" required maxlength="100" placeholder="e.g. Mathematics Teacher">
+            </label>
+            <label>
+                First name <span class="required">*</span>
+                <input name="first_name" required maxlength="80" autocomplete="given-name">
+            </label>
+            <label>
+                Last name <span class="required">*</span>
+                <input name="last_name" required maxlength="160" autocomplete="family-name">
+            </label>
+            <label>
+                Staff category <span class="required">*</span>
+                <select name="staff_type" required>
+                    <option value="teaching">Teaching</option>
+                    <option value="non_teaching">Non-teaching</option>
+                </select>
+            </label>
+            <label>
+                Phone
+                <input name="phone" type="tel" maxlength="40" autocomplete="tel">
+            </label>
+            <label class="field-span-2">
+                Email
+                <input name="email" type="email" maxlength="120" autocomplete="email">
+            </label>
+            <fieldset class="field-span-2 role-choice-list">
+                <legend>System role(s) <span class="required">*</span></legend>
+                {% for code, name in roles %}
+                <label class="role-choice">
+                    <input type="checkbox" name="role_codes" value="{{ code }}">
+                    <span>{{ name }}</span>
+                </label>
+                {% endfor %}
+            </fieldset>
+            <div class="field-span-2"><button class="button button-primary" type="submit">Create staff account</button></div>
+        </form>
+    </article>
+
+    <article class="settings-card">
+        <div class="settings-card-heading">
+            <span class="section-number section-number-gold">02</span>
+            <div><h2>Assign a teacher</h2><p>Class-teacher assignments cover a whole class. Subject-teacher assignments are limited to one subject in that class.</p></div>
+        </div>
+        {% if academic_years and teaching_staff and classes %}
+        <form method="post" class="form-grid settings-form">
+            <input type="hidden" name="csrf_token" value="{{ session.get('csrf_token', '') }}">
+            <input type="hidden" name="action" value="assign_teacher">
+            <label class="field-span-2">
+                Teaching staff <span class="required">*</span>
+                <select name="staff_id" required>
+                    <option value="">Choose staff</option>
+                    {% for member in teaching_staff %}
+                    <option value="{{ member.id }}">{{ member.first_name }} {{ member.last_name }} · {{ member.staff_number }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label>
+                Assignment type <span class="required">*</span>
+                <select name="assignment_role" required>
+                    <option value="class_teacher">Class Teacher</option>
+                    <option value="subject_teacher">Subject Teacher</option>
+                </select>
+            </label>
+            <label>
+                Academic year <span class="required">*</span>
+                <select name="academic_year" required>
+                    {% for year in academic_years %}<option value="{{ year }}">{{ year }}</option>{% endfor %}
+                </select>
+            </label>
+            <label class="field-span-2">
+                Class <span class="required">*</span>
+                <select name="class_group_id" required>
+                    {% for class in classes %}
+                    <option value="{{ class.id }}">{{ class.grade_level }}{% if class.stream %} · {{ class.stream }}{% else %} · Single class{% endif %}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="field-span-2">
+                Subject
+                <select name="subject_id">
+                    <option value="">Whole class (Class Teacher)</option>
+                    {% for subject in subjects %}
+                    <option value="{{ subject.id }}">{{ subject.grade_level }}{% if subject.stream %} · {{ subject.stream }}{% endif %} · {{ subject.name }}</option>
+                    {% endfor %}
+                </select>
+                <span class="field-help">Leave as whole class for a class teacher; choose a subject taught in the selected class for a subject teacher.</span>
+            </label>
+            <div class="field-span-2"><button class="button button-primary" type="submit">Save assignment</button></div>
+        </form>
+        {% else %}
+        <p class="settings-empty">Add an academic term, teaching staff account, and class before creating assignments.</p>
+        {% endif %}
+    </article>
+</section>
+
+<section class="roster-card">
+    <div class="class-subjects-heading"><h2>Staff accounts</h2><span>{{ staff|length }} staff</span></div>
+    {% if staff %}
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Staff member</th><th>Staff no.</th><th>Account</th><th>Roles</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+                {% for member in staff %}
+                <tr>
+                    <td><span class="student-name">{{ member.first_name }} {{ member.last_name }}</span><span class="student-meta">{{ member.job_title }} · {{ member.staff_type|replace("_", " ")|title }}</span></td>
+                    <td>{{ member.staff_number }}</td>
+                    <td>{{ member.username }}</td>
+                    <td>{% for role in member.roles %}<span class="role-badge">{{ role.name }}</span>{% endfor %}</td>
+                    <td>
+                        {% if not member.is_active %}Inactive{% elif member.account_is_active %}Active{% else %}Login pending assignment{% endif %}
+                        {% if member.user_id != g.user.id %}
+                        <form method="post" class="inline-status-form">
+                            <input type="hidden" name="csrf_token" value="{{ session.get('csrf_token', '') }}">
+                            <input type="hidden" name="action" value="set_staff_status">
+                            <input type="hidden" name="staff_id" value="{{ member.id }}">
+                            <input type="hidden" name="is_active" value="{{ 0 if member.is_active and member.account_is_active else 1 }}">
+                            <button class="text-action" type="submit">{{ "Deactivate" if member.is_active and member.account_is_active else "Reactivate" }}</button>
+                        </form>
+                        {% endif %}
+                    </td>
+                    <td><a class="text-action" href="{{ url_for('edit_staff_profile', staff_id=member.id) }}">Edit details</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="settings-empty">No staff records have been added.</p>
+    {% endif %}
+</section>
+
+<section class="roster-card">
+    <div class="class-subjects-heading"><h2>Teacher assignments</h2><span>{{ assignments|length }} assignments</span></div>
+    {% if assignments %}
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Teacher</th><th>Role</th><th>Class</th><th>Subject</th><th>Academic year</th><th>Status</th></tr></thead>
+            <tbody>
+                {% for assignment in assignments %}
+                <tr>
+                    <td>{{ assignment.first_name }} {{ assignment.last_name }}<span class="student-meta">{{ assignment.staff_number }}</span></td>
+                    <td>{{ "Class Teacher" if assignment.role_code == "class_teacher" else "Subject Teacher" }}</td>
+                    <td>{{ assignment.grade_level }}{% if assignment.stream %} · {{ assignment.stream }}{% endif %}</td>
+                    <td>{{ assignment.subject_name or "All class subjects" }}</td>
+                    <td>{{ assignment.academic_year }}</td>
+                    <td>
+                        {{ "Active" if assignment.is_active else "Inactive" }}
+                        {% if assignment.is_active %}
+                        <form method="post" class="inline-status-form">
+                            <input type="hidden" name="csrf_token" value="{{ session.get('csrf_token', '') }}">
+                            <input type="hidden" name="action" value="deactivate_assignment">
+                            <input type="hidden" name="assignment_id" value="{{ assignment.id }}">
+                            <button class="text-action" type="submit">Deactivate</button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="settings-empty">No teacher assignments have been made.</p>
+    {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Fee invoice · Bernavi{% endblock %}
+{% block content %}
+<section class="page-heading-row no-print">
+    <div>
+        <a class="back-link" href="{{ url_for('student_fees', student_id=invoice.student_id) }}">← <span>Student fees</span></a>
+        <span class="eyebrow">STUDENT FEE INVOICE</span>
+        <h1>Fee invoice</h1>
+    </div>
+    <button class="button button-primary" type="button" onclick="window.print()">Print invoice</button>
+</section>
+<section class="roster-card invoice-card">
+    <div class="invoice-heading">
+        <div><span class="section-kicker">BERNAVI INTERNATIONAL SCHOOL</span><h2>Student fee invoice</h2></div>
+        <div><strong>{{ invoice_number }}</strong><small>Issued {{ issued_on }}</small></div>
+    </div>
+    <div class="invoice-student">
+        <div><span>Student</span><strong>{{ invoice.first_name }} {{ invoice.last_name }}</strong></div>
+        <div><span>Admission number</span><strong>{{ invoice.admission_number }}</strong></div>
+        <div><span>Class</span><strong>{{ invoice.grade_level }}{% if invoice.stream %} · {{ invoice.stream }}{% endif %}</strong></div>
+        <div><span>Academic period</span><strong>{{ invoice.academic_year }} · {{ invoice.term_name }}</strong></div>
+    </div>
+    <table class="data-table invoice-table">
+        <thead><tr><th>Description</th><th>Category</th><th>Amount</th></tr></thead>
+        <tbody>
+            {% for item in items %}
+            <tr>
+                <td>{{ item.description or category_labels[item.category] }}</td>
+                <td>{{ category_labels[item.category] }}</td>
+                <td>{{ item.amount_pesewas|money }}</td>
+            </tr>
+            {% endfor %}
+            {% if unitemized_amount > 0 %}
+            <tr><td>Previously recorded fee balance</td><td>Other</td><td>{{ unitemized_amount|money }}</td></tr>
+            {% endif %}
+        </tbody>
+        <tfoot><tr><td colspan="2">Total fees</td><td>{{ invoice.amount_due_pesewas|money }}</td></tr></tfoot>
+    </table>
+    <div class="invoice-balance">
+        <div><span>Approved adjustments</span><strong>{{ summary.adjusted_pesewas|money }}</strong></div>
+        <div><span>Payments received</span><strong>{{ summary.paid_pesewas|money }}</strong></div>
+        <div><span>Outstanding balance</span><strong>{{ (invoice.amount_due_pesewas - summary.adjusted_pesewas - summary.paid_pesewas)|money }}</strong></div>
+    </div>
+    <p class="invoice-note">Please keep this invoice for your records. Contact the school office if you have questions about this account.</p>
+</section>
+{% endblock %}

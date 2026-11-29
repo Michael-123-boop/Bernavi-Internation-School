@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Admission file · Bernavi{% endblock %}
+{% block content %}
+<section class="page-heading-row">
+    <div><a class="back-link" href="{{ url_for('students_list') }}">← <span>Student directory</span></a><span class="eyebrow">ADMISSIONS FILE</span><h1>{{ student.first_name }} {{ student.last_name }}</h1><p>{{ student.admission_number }} · {{ student.grade_level }}{% if student.stream %} · {{ student.stream }}{% endif %}</p></div>
+</section>
+<section class="role-dashboard-sections">
+    <article class="settings-card">
+        <h2>Guardians</h2>
+        <div class="settings-list-row"><div><strong>{{ student.guardian_name or "Primary guardian not recorded" }}</strong><small>Primary guardian · {{ student.guardian_phone or "No phone recorded" }}{% if student.guardian_email %} · {{ student.guardian_email }}{% endif %}</small></div></div>
+        {% for guardian in guardians %}
+        <div class="settings-list-row"><div><strong>{{ guardian.full_name }}</strong><small>{{ guardian.relationship }} · {{ guardian.phone }}{% if guardian.email %} · {{ guardian.email }}{% endif %}</small></div>
+            {% if can_manage_documents %}<form method="post"><input type="hidden" name="csrf_token" value="{{ session.get('csrf_token', '') }}"><input type="hidden" name="action" value="remove_guardian"><input type="hidden" name="guardian_id" value="{{ guardian.id }}"><button class="text-action" type="submit">Remove</button></form>{% endif %}
+        </div>
+        {% endfor %}
+        {% if can_manage_documents %}
+        <form method="post" class="stacked-form">
+            <input type="hidden" name="csrf_token" value="{{ session.get('csrf_token', '') }}"><input type="hidden" name="action" value="add_guardian">
+            <h3>Link another guardian</h3>
+            <label>Full name <input name="full_name" maxlength="100" required></label>
+            <label>Relationship <input name="relationship" maxlength="60" placeholder="Parent, grandparent, caregiver" required></label>
+            <label>Phone <input name="phone" maxlength="40" required></label>
+            <label>Email <input type="email" name="email" maxlength="120"></label>
+            <div class="form-actions"><button class="button button-secondary" type="submit">Add guardian</button></div>
+        </form>
+        {% endif %}
+    </article>
+    <article class="settings-card">
+        <h2>Student documents</h2>
+        <p>Files are stored privately on this computer and require a school login to download.</p>
+        {% for document in documents %}
+        <div class="settings-list-row"><div><strong>{{ document.original_filename }}</strong><small>{{ document.document_type|replace("_", " ")|title }} · Uploaded {{ document.uploaded_at[:10] }} by {{ document.uploaded_by_name }}</small></div><a class="text-action" href="{{ url_for('download_student_document', document_id=document.id) }}">Download</a></div>
+        {% else %}<p class="settings-empty">No documents uploaded.</p>{% endfor %}
+        {% if can_manage_documents %}
+        <form method="post" enctype="multipart/form-data" class="stacked-form">
+            <input type="hidden" name="csrf_token" value="{{ session.get('csrf_token', '') }}"><input type="hidden" name="action" value="upload_document">
+            <label>Document type
+                <select name="document_type"><option value="photograph">Student photograph</option><option value="birth_record">Birth record</option><option value="transfer_record">Transfer record</option><option value="other">Other</option></select>
+            </label>
+            <label>File <input type="file" name="document" accept=".jpg,.jpeg,.png,.webp,.pdf" required></label>
+            <p class="field-help">JPG, PNG, WebP, or PDF · maximum 5 MB.</p>
+            <div class="form-actions"><button class="button button-secondary" type="submit">Upload document</button></div>
+        </form>
+        {% endif %}
+    </article>
+    <article class="settings-card">
+        <h2>Transfer and withdrawal history</h2>
+        {% for movement in movements %}
+        <div class="settings-list-row"><div><strong>{{ movement.action|title }} · {{ movement.action_date }}</strong>
+            <small>{% if movement.from_grade %}From {{ movement.from_grade }}{% if movement.from_stream %} · {{ movement.from_stream }}{% endif %}{% endif %}{% if movement.to_grade %} to {{ movement.to_grade }}{% if movement.to_stream %} · {{ movement.to_stream }}{% endif %}{% endif %}</small>
+            <small>{{ movement.reason }} · Recorded by {{ movement.recorded_by_name }}</small>
+        </div></div>
+        {% else %}<p class="settings-empty">No formal transfers or withdrawals recorded.</p>{% endfor %}
+        {% if can_move and not student.archived_at %}
+        <form method="post" action="{{ url_for('student_movement', student_id=student.id) }}" class="stacked-form">
+            <input type="hidden" name="csrf_token" value="{{ session.get('csrf_token', '') }}"><input type="hidden" name="action" value="transfer">
+            <h3>Transfer to another class</h3>
+            <label>Destination grade <select name="grade_level" required>{% for grade in grade_levels %}<option value="{{ grade }}" {{ "selected" if grade == student.grade_level else "" }}>{{ grade }}</option>{% endfor %}</select></label>
+            <label>Stream <input name="stream" maxlength="32" value="{{ student.stream }}"></label>
+            <label>Transfer date <input type="date" name="action_date" value="{{ today }}" required></label>
+            <label>Reason <textarea name="reason" maxlength="500" required></textarea></label>
+            <div class="form-actions"><button class="button button-secondary" type="submit">Record transfer</button></div>
+        </form>
+        <form method="post" action="{{ url_for('student_movement', student_id=student.id) }}" class="stacked-form">
+            <input type="hidden" name="csrf_token" value="{{ session.get('csrf_token', '') }}"><input type="hidden" name="action" value="withdrawal">
+            <h3>Withdraw student</h3>
+            <label>Withdrawal date <input type="date" name="action_date" value="{{ today }}" required></label>
+            <label>Reason <textarea name="reason" maxlength="500" required></textarea></label>
+            <div class="form-actions"><button class="button button-secondary" type="submit">Record withdrawal</button></div>
+        </form>
+        {% endif %}
+    </article>
+</section>
+{% endblock %}

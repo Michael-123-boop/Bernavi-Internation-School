@@ -17,15 +17,65 @@ from postgres_backend import connect, initialize_schema, table_columns
 
 TABLES_IN_FOREIGN_KEY_ORDER = (
     "administrators",
+    "roles",
+    "permissions",
+    "users",
+    "user_roles",
+    "role_permissions",
+    "staff",
     "students",
     "academic_terms",
     "class_groups",
     "subjects",
+    "teacher_assignments",
     "assessment_scores",
     "assessment_entries",
+    "result_submissions",
+    "result_audit_events",
+    "notifications",
     "student_fees",
+    "student_fee_items",
     "fee_payments",
 )
+OPTIONAL_TABLES = frozenset(
+    (
+        "roles",
+        "permissions",
+        "users",
+        "user_roles",
+        "role_permissions",
+        "staff",
+        "teacher_assignments",
+        "result_submissions",
+        "result_audit_events",
+        "notifications",
+        "student_fee_items",
+    )
+)
+SERIAL_TABLES = (
+    "administrators",
+    "roles",
+    "permissions",
+    "users",
+    "staff",
+    "students",
+    "academic_terms",
+    "class_groups",
+    "subjects",
+    "teacher_assignments",
+    "assessment_scores",
+    "assessment_entries",
+    "result_submissions",
+    "result_audit_events",
+    "notifications",
+    "student_fees",
+    "student_fee_items",
+    "fee_payments",
+)
+ORDER_COLUMNS = {
+    "user_roles": ("user_id", "role_id"),
+    "role_permissions": ("role_id", "permission_id"),
+}
 
 
 def migrate(sqlite_path, database_url):
@@ -59,14 +109,17 @@ def migrate(sqlite_path, database_url):
                         )
 
                 copied_counts = {}
+                source_tables = {
+                    row["name"]
+                    for row in source.execute(
+                        "SELECT name FROM sqlite_master WHERE type = 'table'"
+                    ).fetchall()
+                }
                 for table in TABLES_IN_FOREIGN_KEY_ORDER:
-                    source_tables = {
-                        row["name"]
-                        for row in source.execute(
-                            "SELECT name FROM sqlite_master WHERE type = 'table'"
-                        ).fetchall()
-                    }
                     if table not in source_tables:
+                        if table in OPTIONAL_TABLES:
+                            copied_counts[table] = 0
+                            continue
                         raise RuntimeError(
                             f"The SQLite database is missing the required table '{table}'."
                         )
@@ -77,11 +130,13 @@ def migrate(sqlite_path, database_url):
                     ]
                     destination_columns = table_columns(target, table)
                     columns = [name for name in source_columns if name in destination_columns]
-                    if "id" not in columns:
+                    if table in SERIAL_TABLES and "id" not in columns:
                         raise RuntimeError(f"Table '{table}' has no compatible id column.")
 
+                    order_columns = ORDER_COLUMNS.get(table, ("id",))
                     rows = source.execute(
-                        f"SELECT {', '.join(columns)} FROM {table} ORDER BY id"
+                        f"SELECT {', '.join(columns)} FROM {table} "
+                        f"ORDER BY {', '.join(order_columns)}"
                     ).fetchall()
                     if rows:
                         column_sql = ", ".join(columns)
@@ -92,7 +147,7 @@ def migrate(sqlite_path, database_url):
                         )
                     copied_counts[table] = len(rows)
 
-                for table in TABLES_IN_FOREIGN_KEY_ORDER:
+                for table in SERIAL_TABLES:
                     target.execute(
                         f"""
                         SELECT setval(

@@ -23,7 +23,7 @@
     {% if subjects %}
     <div class="table-wrap">
         <table class="report-marks">
-        <thead><tr><th scope="col">Subject</th><th scope="col">Homework<br><small>5% weight</small></th><th scope="col">Exercises<br><small>5% weight</small></th><th scope="col">Class tests<br><small>10% weight</small></th><th scope="col">Midterm<br><small>20% weight</small></th><th scope="col">End-term exam<br><small>60% weight</small></th><th scope="col">Final<br><small>/100</small></th><th scope="col">Subject position</th></tr></thead>
+        <thead><tr><th scope="col">Subject</th><th scope="col">Homework<br><small>5% weight</small></th><th scope="col">Exercises<br><small>5% weight</small></th><th scope="col">Class tests<br><small>10% weight</small></th><th scope="col">Midterm<br><small>20% weight</small></th><th scope="col">End-term exam<br><small>60% weight</small></th><th scope="col">Final<br><small>/100</small></th><th scope="col">Subject position</th>{% if not published_only %}<th scope="col">Status</th>{% endif %}</tr></thead>
             <tbody>
                 {% for row in report.subjects %}
                 <tr>
@@ -39,6 +39,7 @@
                 {% endfor %}
                     <td><strong>{{ "%.2f"|format(row.final_score) if row.final_score is not none else "Pending" }}</strong></td>
                     <td>{{ row.position if row.position is not none else "Pending" }}</td>
+                    {% if not published_only %}<td>{{ row.status|title }}</td>{% endif %}
                 </tr>
                 {% endfor %}
             </tbody>

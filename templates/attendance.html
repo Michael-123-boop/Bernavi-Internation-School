@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Attendance · Bernavi{% endblock %}
+{% block content %}
+<section class="page-heading-row">
+    <div><span class="eyebrow">CLASS RECORDS</span><h1>Student attendance</h1><p>Record daily attendance by class. Late and excused students are tracked separately.</p></div>
+</section>
+<section class="roster-card">
+    {% if not classes %}
+    <div class="empty-state"><h3>No assigned classes available</h3><p>{% if school_wide %}Create a current academic term before managing attendance.{% else %}Ask an administrator to assign you to a class for the current academic year.{% endif %}</p></div>
+    {% else %}
+    {% if register %}<div class="info-banner">Register {{ register.status|title }}{% if register.submitted_by_name %} by {{ register.submitted_by_name }}{% endif %}{% if register.reviewed_by_name %} · reviewed by {{ register.reviewed_by_name }}{% endif %}</div>{% endif %}
+    <form method="get" class="filter-row">
+        <label class="select-filter">Class
+            <select name="class_group_id">
+                {% for class in classes %}
+                <option value="{{ class.id }}" {{ "selected" if selected_class and selected_class.id == class.id else "" }}>{{ class.grade_level }}{% if class.stream %} · {{ class.stream }}{% endif %}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label class="select-filter">Date
+            <input type="date" name="date" value="{{ attendance_date }}">
+        </label>
+        <button class="button button-secondary" type="submit">Show register</button>
+    </form>
+    <div class="table-wrap">
+        <form method="post">
+            <input type="hidden" name="csrf_token" value="{{ session.get('csrf_token', '') }}">
+            <input type="hidden" name="class_group_id" value="{{ selected_class.id }}">
+            <input type="hidden" name="attendance_date" value="{{ attendance_date }}">
+            <table>
+                <thead><tr><th>Student</th><th>Admission no.</th><th>Attendance</th><th>Note</th></tr></thead>
+                <tbody>
+                    {% for student in roster %}
+                    {% set record = records.get(student.id) %}
+                    <tr>
+                        <td>{{ student.first_name }} {{ student.last_name }}</td>
+                        <td>{{ student.admission_number }}</td>
+                        <td>
+                            {% if can_mark %}
+                            <select name="status_{{ student.id }}" aria-label="Attendance for {{ student.first_name }} {{ student.last_name }}" required>
+                                {% if not record %}<option value="" selected disabled>Choose status</option>{% endif %}
+                                {% for status in ("present", "absent", "late", "excused") %}
+                                <option value="{{ status }}" {{ "selected" if record and record.status == status else "" }}>{{ status|title }}</option>
+                                {% endfor %}
+                            </select>
+                            {% else %}{{ record.status|title if record else "Not recorded" }}{% endif %}
+                        </td>
+                        <td>
+                            {% if can_mark %}<input name="note_{{ student.id }}" value="{{ record.note if record else '' }}" maxlength="200" aria-label="Attendance note for {{ student.first_name }} {{ student.last_name }}">
+                            {% else %}{{ record.note if record else "" }}{% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="4">No active students are enrolled in this class.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% if can_mark and roster %}<div class="form-actions"><input type="hidden" name="action" value="submit_attendance"><button class="button button-primary" type="submit">Submit attendance</button></div>{% endif %}
+        </form>
+        {% if can_review and register and register.status == "submitted" %}
+        <form method="post" class="form-actions"><input type="hidden" name="csrf_token" value="{{ session.get('csrf_token', '') }}"><input type="hidden" name="class_group_id" value="{{ selected_class.id }}"><input type="hidden" name="attendance_date" value="{{ attendance_date }}"><input type="hidden" name="action" value="review_attendance"><button class="button button-secondary" type="submit">Mark reviewed</button></form>
+        {% endif %}
+    </div>
+    {% endif %}
+</section>
+{% endblock %}
